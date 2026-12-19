@@ -1,0 +1,404 @@
+---
+// Inicio: el proyecto más emblemático en grande y otros dos en pequeño.
+// Salen los que tienen `destacado: true`, ordenados por `orden` (el de menor número es el grande).
+import { getCollection } from 'astro:content';
+import Icon from './Icon.astro';
+import TechIcon from './TechIcon.astro';
+import { url } from '../utils/url';
+
+const todos = await getCollection('proyectos');
+const destacados = todos
+  .filter((p) => p.data.destacado)
+  .sort((a, b) => a.data.orden - b.data.orden)
+  .slice(0, 3);
+const [principal, ...resto] = destacados;
+---
+
+<section class="section featured" id="proyectos">
+  <div class="container wrap">
+    <div class="head" data-reveal>
+      <h2 class="section-title">Proyectos destacados</h2>
+      <a class="all all--top shine" href={url('proyectos/')}>
+        Ver todos los proyectos <span class="count">{todos.length}</span>
+        <Icon name="arrow-right" size={18} />
+      </a>
+    </div>
+
+    {principal && (
+      <div class="layout">
+        <div class="cell cell--main" data-reveal>
+          <a class="card" href={url(`proyectos/${principal.id}/`)}>
+            <span class={`art ${principal.data.portada ? 'art--photo' : ''}`} style={`background:${principal.data.fondoLogo}`}>
+              {principal.data.portada ? (
+                <img src={url(principal.data.portada)} alt="" loading="lazy" />
+              ) : (
+                <img
+                  src={url(principal.data.logo)}
+                  alt=""
+                  loading="lazy"
+                  style={principal.data.filtroLogo ? `filter:${principal.data.filtroLogo}` : undefined}
+                />
+              )}
+            </span>
+            <span class="body">
+              <span class="type">{principal.data.tipo}</span>
+              <span class="title">{principal.data.titulo}</span>
+              <span class="desc">{principal.data.resumen}</span>
+              <span class="techs">
+                {principal.data.tecnologias.slice(0, 6).map((id) => (
+                  <span class="tech-dot"><TechIcon id={id} size={22} /></span>
+                ))}
+              </span>
+              <span class="more">
+                <span class="more-text">Ver proyecto</span>
+                <span class="go"><Icon name="arrow-right" size={16} /></span>
+              </span>
+            </span>
+          </a>
+        </div>
+
+        <div class="side">
+          {resto.map((p, i) => (
+            <div class="cell" data-reveal style={`--i:${i + 1}`}>
+              <a class="mini" href={url(`proyectos/${p.id}/`)}>
+                <span class={`thumb ${p.data.portada ? 'thumb--photo' : ''}`} style={`background:${p.data.fondoLogo}`}>
+                  {p.data.portada ? (
+                    <img src={url(p.data.portada)} alt="" loading="lazy" />
+                  ) : (
+                    <img src={url(p.data.logo)} alt="" loading="lazy" style={p.data.filtroLogo ? `filter:${p.data.filtroLogo}` : undefined} />
+                  )}
+                </span>
+                <span class="mini-text">
+                  <span class="type">{p.data.tipo}</span>
+                  <span class="mini-title">{p.data.titulo}</span>
+                </span>
+                <span class="go"><Icon name="arrow-right" size={20} /></span>
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <a class="all all--bottom shine" href={url('proyectos/')} data-reveal>
+      Ver todos los proyectos <span class="count">{todos.length}</span>
+      <Icon name="arrow-right" size={18} />
+    </a>
+  </div>
+</section>
+
+<style>
+  .featured {
+    background: var(--surf);
+  }
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  /* Botón "Ver todos": relleno de color y un poco más grande para que llame la atención */
+  .all {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 0 24px 0 26px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 17px;
+    font-weight: 700;
+    box-shadow: 0 14px 36px -16px var(--glow);
+    transition:
+      opacity 0.7s ease,
+      transform 0.25s var(--ease),
+      background 0.25s,
+      box-shadow 0.25s;
+  }
+  .all {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .all:hover {
+    transform: translateY(-3px) scale(1.02);
+    background: color-mix(in srgb, var(--accent) 86%, #fff);
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent),
+      0 20px 46px -14px var(--glow);
+  }
+  .all:active {
+    transform: scale(0.97);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+    transition-duration: 0.08s;
+  }
+  .all :global(svg) {
+    transition: transform 0.25s var(--ease);
+  }
+  .all:hover :global(svg) {
+    transform: translateX(3px);
+  }
+  .count {
+    min-width: 26px;
+    height: 26px;
+    padding: 0 8px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.16);
+    font-size: 14px;
+  }
+  .all--bottom {
+    display: none;
+  }
+
+  /* Uno grande + dos pequeños */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .cell {
+    display: flex;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .side .cell {
+    flex: 1;
+  }
+
+  .card,
+  .mini {
+    flex: 1;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    transition:
+      transform 0.35s var(--ease),
+      border-color 0.35s,
+      box-shadow 0.35s;
+  }
+  .card:hover,
+  .mini:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+    box-shadow: var(--card-shadow);
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 28px;
+    overflow: hidden;
+  }
+  .art,
+  .thumb {
+    position: relative;
+    overflow: hidden;
+  }
+  .art {
+    height: 280px;
+    border-bottom: 1px solid var(--line);
+  }
+  /* El logo se coloca dentro con márgenes, así nunca se corta */
+  .art img,
+  .thumb img {
+    position: absolute;
+    inset: 10% 15%;
+    width: 70%;
+    height: 80%;
+    object-fit: contain;
+    transition: transform 0.5s var(--ease);
+  }
+  .art--photo img,
+  .thumb--photo img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .card:hover .art img {
+    transform: scale(1.05);
+  }
+  .body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 26px 30px 30px;
+  }
+  .type {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .title {
+    font-size: 32px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-weight: 750;
+  }
+  .desc {
+    font-size: 17px;
+    color: var(--muted);
+  }
+  .techs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .tech-dot {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--surf2);
+  }
+  .more {
+    margin-top: auto;
+    padding-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--link);
+    font-weight: 650;
+  }
+  .more-text {
+    padding-bottom: 2px;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 2px;
+    transition: background-size 0.35s var(--ease);
+  }
+  .card:hover .more-text,
+  .card:focus-visible .more-text {
+    background-size: 100% 2px;
+  }
+  .go {
+    display: grid;
+    transition: transform 0.3s var(--ease);
+  }
+  .card:hover .go,
+  .mini:hover .go {
+    transform: translateX(4px);
+  }
+
+  /* Tarjetas pequeñas: icono + nombre */
+  .mini {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px 12px 20px;
+    border-radius: 24px;
+  }
+  .thumb {
+    flex: 1;
+    min-height: 120px;
+    border-radius: 16px;
+  }
+  .mini:hover .thumb img {
+    transform: scale(1.06);
+  }
+  .mini-text {
+    padding: 0 52px 0 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .mini-title {
+    font-size: 24px;
+    line-height: 1.15;
+    font-weight: 720;
+    letter-spacing: -0.01em;
+  }
+  .mini {
+    position: relative;
+  }
+  .mini .go {
+    position: absolute;
+    bottom: 24px;
+    right: 22px;
+    color: var(--muted);
+  }
+  .mini:hover .go {
+    color: var(--link);
+  }
+
+  /* Móvil: el grande arriba, los dos pequeños como filas y el botón abajo a todo lo ancho */
+  @media (max-width: 760px) {
+    .layout {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .side {
+      gap: 12px;
+    }
+    .art {
+      height: 190px;
+    }
+    .body {
+      padding: 20px 22px 22px;
+    }
+    .title {
+      font-size: 26px;
+    }
+    .mini {
+      flex-direction: row;
+      align-items: center;
+      gap: 14px;
+      padding: 10px;
+      border-radius: 20px;
+    }
+    .thumb {
+      flex: none;
+      width: 64px;
+      height: 64px;
+      min-height: 0;
+      border-radius: 14px;
+    }
+    /* Algo de zoom: muchos logos traen margen transparente y en 64 px se verían diminutos */
+    .thumb img {
+      inset: -8%;
+      width: 116%;
+      height: 116%;
+    }
+    .mini-text {
+      flex: 1;
+      padding: 0 40px 0 0;
+    }
+    .mini-title {
+      font-size: 19px;
+    }
+    .mini .go {
+      top: 50%;
+      bottom: auto;
+      right: 18px;
+      transform: translateY(-50%);
+    }
+    .mini:hover .go {
+      transform: translate(4px, -50%);
+    }
+    .all--top {
+      display: none;
+    }
+    .all--bottom {
+      display: inline-flex;
+      width: 100%;
+      min-height: 58px;
+      font-size: 18px;
+    }
+  }
+</style>

@@ -1,0 +1,614 @@
+---
+// "Sobre mí" + "Lo que sé". Las tecnologías salen de src/data/tecnologias.ts.
+// Solo se ven los iconos. El nombre sale en una etiqueta al pasar el ratón o al tocarlo,
+// y al pulsar uno da un destello (no se queda seleccionado).
+//
+// Ordenador: las categorías en columnas y, abajo, "Otras tecnologías que uso", que se despliega.
+// Móvil: solo las `principales` (3 por fila) y un botón que abre una hoja con todas;
+//        la hoja se cierra sola si sigues bajando.
+import TechIcon from './TechIcon.astro';
+import Icon from './Icon.astro';
+import { categorias, tecnologias, type IdTecnologia } from '../data/tecnologias';
+
+// Las que salen en el móvil. Mejor múltiplos de 3 (3, 6, 9...) para que las filas queden completas.
+const principales: IdTecnologia[] = ['cpp', 'java', 'typescript', 'reactnative', 'html', 'css', 'node', 'mongodb', 'esp32'];
+
+// Las que no quieres en las columnas principales: en ordenador van al desplegable de abajo.
+// Si la dejas vacía ([]), el desplegable desaparece.
+const otras: IdTecnologia[] = ['androidstudio', 'mkdocs', 'mysql'];
+
+const columnas = categorias
+  .map((cat) => ({ ...cat, tecnologias: cat.tecnologias.filter((id) => !otras.includes(id)) }))
+  .filter((cat) => cat.tecnologias.length > 0);
+const total = Object.keys(tecnologias).length;
+const grupos = otras.length ? [...columnas, { nombre: 'Otras', tecnologias: otras }] : columnas;
+---
+
+<section class="section" id="sobre-mi">
+  <div class="container wrap">
+    <div class="intro" data-reveal>
+      <h2 class="section-title">Sobre mí</h2>
+      <p>
+        Soy estudiante de Ingeniería de Telecomunicaciones y aprendo desarrollo de software, tanto frontend como backend.
+        Me interesa unir hardware y software: mi proyecto más completo conecta un sensor ESP32 con una app móvil.
+      </p>
+    </div>
+
+    <div class="skills" data-skills>
+      <h3 data-reveal>Lo que sé</h3>
+
+      <!-- Ordenador -->
+      <div class="columns">
+        {columnas.map((cat, c) => (
+          <div class="column" data-reveal style={`--i:${c}`}>
+            <h4>{cat.nombre}</h4>
+            <ul class="tiles">
+              {cat.tecnologias.map((id) => (
+                <li>
+                  <button class="tile" type="button" aria-label={tecnologias[id].nombre} data-name={tecnologias[id].nombre}>
+                    <TechIcon id={id} size={34} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      {otras.length > 0 && (
+        <div class="more" data-reveal>
+          <button class="more-btn" type="button" aria-expanded="false" aria-controls="otras-tecnologias" data-more-btn>
+            Otras tecnologías que uso <span class="count">{otras.length}</span>
+            <span class="chev"><Icon name="arrow-right" size={18} /></span>
+          </button>
+          <div class="more-panel" id="otras-tecnologias" data-more-panel inert>
+            <div class="more-inner">
+              <ul class="tiles">
+                {otras.map((id, i) => (
+                  <li style={`--i:${i}`}>
+                    <button class="tile" type="button" aria-label={tecnologias[id].nombre} data-name={tecnologias[id].nombre}>
+                      <TechIcon id={id} size={34} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <!-- Móvil -->
+      <div class="compact" data-reveal>
+        <ul class="grid3">
+          {principales.map((id) => (
+            <li>
+              <button class="tile tile--big" type="button" aria-label={tecnologias[id].nombre} data-name={tecnologias[id].nombre}>
+                <TechIcon id={id} size={36} />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button class="see-all" type="button" popovertarget="todas-tecnologias">
+          Ver todas las tecnologías <span class="count">{total}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="todas-tecnologias" popover aria-label="Todas las tecnologías" data-skills>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h4>Todo lo que sé</h4>
+      <button class="sheet-close" type="button" popovertarget="todas-tecnologias" popovertargetaction="hide" aria-label="Cerrar">
+        <Icon name="close" size={20} />
+      </button>
+    </div>
+    <div class="sheet-body">
+      {grupos.map((cat) => (
+        <div class="sheet-group">
+          <h5>{cat.nombre}</h5>
+          <ul class="tiles">
+            {cat.tecnologias.map((id) => (
+              <li>
+                <button class="tile" type="button" aria-label={tecnologias[id].nombre} data-name={tecnologias[id].nombre}>
+                  <TechIcon id={id} size={30} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <!-- Etiqueta con el nombre de la tecnología. Es un popover para que se vea también encima de la hoja del móvil -->
+  <div class="tech-tip" id="tech-tip" popover="manual" role="tooltip" aria-hidden="true"></div>
+</section>
+
+<script>
+  // Etiqueta con el nombre + destello al pulsar
+  const tip = document.getElementById('tech-tip')!;
+  let tipTimer = 0;
+  let tipFor: HTMLElement | null = null;
+
+  const showTip = (tile: HTMLElement, autoHide = false) => {
+    clearTimeout(tipTimer);
+    tip.textContent = tile.dataset.name ?? '';
+    tip.classList.remove('is-on', 'is-below');
+    if (tip.matches(':popover-open')) tip.hidePopover();
+    tip.showPopover(); // se vuelve a abrir para quedar por encima de la hoja del móvil
+    const r = tile.getBoundingClientRect();
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    let top = r.top - h - 12;
+    if (top < 76) {
+      top = r.bottom + 12;
+      tip.classList.add('is-below');
+    }
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+    tip.style.setProperty('--arrow-x', `${r.left + r.width / 2 - left}px`);
+    requestAnimationFrame(() => tip.classList.add('is-on'));
+    tipFor = tile;
+    if (autoHide) tipTimer = window.setTimeout(hideTip, 1400);
+  };
+  const hideTip = () => {
+    clearTimeout(tipTimer);
+    tipFor = null;
+    if (tip.matches(':popover-open')) tip.hidePopover();
+    tip.classList.remove('is-on');
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('.tile').forEach((tile) => {
+    tile.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') showTip(tile);
+    });
+    tile.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse' && tipFor === tile) hideTip();
+    });
+    tile.addEventListener('focus', () => {
+      if (tile.matches(':focus-visible')) showTip(tile);
+    });
+    tile.addEventListener('blur', () => tipFor === tile && hideTip());
+    tile.addEventListener('click', (e) => {
+      // Destello: se reinicia en cada clic y se va solo
+      tile.classList.remove('is-flash');
+      void tile.offsetWidth;
+      tile.classList.add('is-flash');
+      // En el móvil (o con teclado) la etiqueta sale al tocar y se esconde sola
+      if ((e as PointerEvent).pointerType !== 'mouse') showTip(tile, true);
+    });
+    tile.addEventListener('animationend', () => tile.classList.remove('is-flash'));
+  });
+  window.addEventListener('scroll', () => tipFor && hideTip(), { passive: true });
+  document.getElementById('todas-tecnologias')?.addEventListener('toggle', hideTip);
+
+  // Desplegable "Otras tecnologías que uso"
+  const moreBtn = document.querySelector<HTMLButtonElement>('[data-more-btn]');
+  const morePanel = document.querySelector<HTMLElement>('[data-more-panel]');
+  moreBtn?.addEventListener('click', () => {
+    const abrir = moreBtn.getAttribute('aria-expanded') !== 'true';
+    moreBtn.setAttribute('aria-expanded', String(abrir));
+    if (morePanel) morePanel.inert = !abrir;
+  });
+
+  // La hoja de "todas las tecnologías" se cierra sola si sigues bajando por la página.
+  const sheet = document.getElementById('todas-tecnologias');
+  if (sheet) {
+    let startY = 0;
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - startY) > 40) sheet.hidePopover();
+    };
+    sheet.addEventListener('toggle', (e) => {
+      if ((e as ToggleEvent).newState === 'open') {
+        startY = window.scrollY;
+        window.addEventListener('scroll', onScroll, { passive: true });
+      } else {
+        window.removeEventListener('scroll', onScroll);
+      }
+    });
+  }
+</script>
+
+<style>
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 64px;
+  }
+  .intro {
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .intro p {
+    font-size: clamp(18px, 2vw, 21px);
+    line-height: 1.55;
+  }
+  .skills {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .skills h3 {
+    font-size: 30px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-weight: 720;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+    gap: 36px 28px;
+  }
+  .column {
+    border-top: 2px solid var(--text);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  h4 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* ───── Cada icono ─────
+     Se ven a todo color. Al pasar el ratón suben un poco y al pulsarlos dan un destello. */
+  .tile {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--surf);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 0.35s var(--ease),
+      border-color 0.35s,
+      box-shadow 0.35s;
+  }
+  .tile :global(img) {
+    transition: transform 0.4s var(--ease);
+  }
+  @media (hover: hover) {
+    .tile:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+      box-shadow: 0 12px 28px -14px var(--glow);
+    }
+    .tile:hover :global(img) {
+      transform: scale(1.08);
+    }
+  }
+  .tile:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .tile:active {
+    transform: scale(0.94);
+    transition-duration: 0.08s;
+  }
+  /* Destello al pulsar: se enciende y se apaga solo */
+  .tile.is-flash {
+    animation: flash 0.9s var(--ease);
+  }
+  .tile.is-flash :global(img) {
+    animation: flash-icon 0.9s var(--ease);
+  }
+  @keyframes flash {
+    0% {
+      transform: scale(0.94);
+    }
+    25% {
+      transform: translateY(-4px) scale(1.1);
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 26%, var(--surf));
+      box-shadow:
+        0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent),
+        0 18px 40px -10px var(--glow);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes flash-icon {
+    25% {
+      transform: scale(1.15);
+      filter: drop-shadow(0 0 12px var(--glow)) saturate(1.2);
+    }
+  }
+
+  /* Etiqueta con el nombre */
+  .tech-tip {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 7px 14px;
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surf2) 88%, transparent);
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 650;
+    white-space: nowrap;
+    overflow: visible;
+    pointer-events: none;
+    box-shadow:
+      inset 0 1px 0 var(--glass-shine),
+      0 12px 30px -10px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(4px) scale(0.94);
+    transition:
+      opacity 0.18s,
+      transform 0.25s var(--ease);
+  }
+  .tech-tip.is-below {
+    transform: translateY(-4px) scale(0.94);
+  }
+  .tech-tip.is-on {
+    opacity: 1;
+    transform: none;
+  }
+  /* Piquito que apunta al icono */
+  .tech-tip::after {
+    content: '';
+    position: absolute;
+    left: var(--arrow-x, 50%);
+    top: 100%;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    background: inherit;
+    border-right: 1px solid var(--glass-border);
+    border-bottom: 1px solid var(--glass-border);
+    transform: rotate(45deg);
+  }
+  .tech-tip.is-below::after {
+    top: 0;
+    transform: rotate(225deg);
+  }
+
+  /* ───── Desplegable "Otras tecnologías que uso" ───── */
+  .more {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    border-top: 1px solid var(--line);
+    padding-top: 22px;
+  }
+  .more-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 18px 0 22px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    transition:
+      border-color 0.25s,
+      background 0.25s,
+      transform 0.25s var(--ease);
+  }
+  .more-btn:hover {
+    border-color: var(--accent);
+    background: var(--surf);
+  }
+  .more-btn:active {
+    transform: scale(0.97);
+  }
+  .chev {
+    display: grid;
+    transform: rotate(90deg);
+    transition: transform 0.35s var(--ease);
+  }
+  .more-btn[aria-expanded='true'] .chev {
+    transform: rotate(-90deg);
+  }
+  .more-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    width: 100%;
+    transition: grid-template-rows 0.45s var(--ease);
+  }
+  .more-btn[aria-expanded='true'] + .more-panel {
+    grid-template-rows: 1fr;
+  }
+  .more-inner {
+    overflow: hidden;
+  }
+  .more-inner .tiles {
+    padding: 20px 4px 6px;
+  }
+  .more-inner li {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity 0.35s,
+      transform 0.35s var(--ease);
+  }
+  .more-btn[aria-expanded='true'] + .more-panel li {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(var(--i) * 50ms + 120ms);
+  }
+
+  .count {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 14px;
+  }
+
+  /* ───── Móvil: rejilla de 3 + hoja con todas ───── */
+  .compact {
+    display: none;
+  }
+  @media (max-width: 640px) {
+    .columns,
+    .more {
+      display: none;
+    }
+    .compact {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+  }
+  .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tile--big {
+    width: 100%;
+    height: 84px;
+    border-radius: 20px;
+  }
+  .see-all {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 54px;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    transition:
+      background 0.25s,
+      transform 0.25s var(--ease);
+  }
+  .see-all:active {
+    transform: scale(0.97);
+    background: var(--surf);
+  }
+
+  /* La hoja sube desde abajo */
+  .sheet {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: 640px;
+    max-height: 80vh;
+    margin: 0 auto;
+    padding: 10px 20px 28px;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 28px 28px 0 0;
+    background: var(--surf);
+    color: var(--text);
+    box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateY(100%);
+    transition:
+      transform 0.45s var(--ease),
+      overlay 0.45s allow-discrete,
+      display 0.45s allow-discrete;
+  }
+  .sheet:popover-open {
+    transform: none;
+  }
+  @starting-style {
+    .sheet:popover-open {
+      transform: translateY(100%);
+    }
+  }
+  .sheet::backdrop {
+    background: rgba(3, 6, 14, 0);
+    transition:
+      background 0.45s,
+      overlay 0.45s allow-discrete,
+      display 0.45s allow-discrete;
+  }
+  .sheet:popover-open::backdrop {
+    background: rgba(3, 6, 14, 0.5);
+  }
+  @starting-style {
+    .sheet:popover-open::backdrop {
+      background: rgba(3, 6, 14, 0);
+    }
+  }
+  .sheet-handle {
+    width: 44px;
+    height: 5px;
+    margin: 0 auto 10px;
+    border-radius: 999px;
+    background: var(--line);
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .sheet-head h4 {
+    font-size: 22px;
+    font-weight: 720;
+    color: var(--text);
+  }
+  .sheet-close {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .sheet-group h5 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .sheet-group .tiles {
+    gap: 8px;
+  }
+  .sheet-group .tile {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+  }
+</style>

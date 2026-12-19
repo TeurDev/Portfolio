@@ -1,0 +1,151 @@
+---
+// Olas animadas. Reaccionan al ratón dentro del elemento padre que tenga data-waves-area.
+// La forma de cada ola está en src/utils/waves.ts.
+import { LAYERS, wavePath } from '../utils/waves';
+
+// Opacidad mínima y máxima de cada ola (se aclaran y oscurecen poco a poco) y su ritmo.
+const breathe = [
+  ['.12', '.26', '7s'],
+  ['.16', '.34', '6s'],
+  ['.22', '.42', '8s'],
+  ['.28', '.5', '5.5s'],
+  ['.32', '.56', '7.5s'],
+];
+---
+
+<div class="waves" aria-hidden="true">
+  <svg viewBox="0 0 1440 400" preserveAspectRatio="none" data-waves>
+    {LAYERS.map((layer, i) => (
+      <path
+        class={`wave ${i % 2 === 0 ? 'wave--a' : 'wave--b'}`}
+        d={wavePath(layer, 0)}
+        style={`--o1:${breathe[i][0]};--o2:${breathe[i][1]};--b:${breathe[i][2]}`}
+      />
+    ))}
+  </svg>
+</div>
+
+<script>
+  import { LAYERS, N, W, H, baseY, wavePath } from '../utils/waves';
+
+  // ── Ajustes de la reacción al ratón ──
+  const K = 26; // rigidez del muelle: más alto = vuelve antes a su sitio
+  const C = 6; // freno: más alto = rebota menos
+  const SPREAD_X = 170; // anchura de la zona que se hunde
+  const SPREAD_Y = 320; // a qué distancia vertical del ratón todavía reaccionan
+  const SPLASH = 1100; // salpicadura extra cuando mueves el ratón rápido
+
+  document.querySelectorAll<SVGSVGElement>('[data-waves]').forEach((svg) => {
+    const area = svg.closest<HTMLElement>('[data-waves-area]') ?? svg.parentElement!;
+    const paths = Array.from(svg.querySelectorAll('path'));
+    const disp = LAYERS.map(() => new Float32Array(N));
+    const vel = LAYERS.map(() => new Float32Array(N));
+    const mouse = { x: W / 2, y: 0, on: false };
+    const s = { x: W / 2, y: 0, amount: 0, speed: 0 };
+    const step = W / (N - 1);
+
+    area.addEventListener('pointermove', (e) => {
+      const r = svg.getBoundingClientRect();
+      mouse.x = ((e.clientX - r.left) / r.width) * W;
+      mouse.y = ((e.clientY - r.top) / r.height) * H;
+      mouse.on = true;
+    });
+    area.addEventListener('pointerleave', () => (mouse.on = false));
+
+    let t = 0;
+    let last = 0;
+    let raf = 0;
+
+    const frame = (now: number) => {
+      const dt = Math.min(0.033, last ? (now - last) / 1000 : 0.016);
+      last = now;
+      t += dt;
+
+      // El punto de presión sigue al ratón con suavidad
+      const px = s.x;
+      const py = s.y;
+      const follow = 1 - Math.exp(-dt * 8);
+      s.x += (mouse.x - s.x) * follow;
+      s.y += (mouse.y - s.y) * follow;
+      const instant = Math.hypot(s.x - px, s.y - py) / dt;
+      s.speed += (instant - s.speed) * (1 - Math.exp(-dt * 10));
+      s.amount += ((mouse.on ? 1 : 0) - s.amount) * (1 - Math.exp(-dt * 4));
+      const splash = Math.min(1, s.speed / 900) * s.amount;
+
+      LAYERS.forEach((layer, i) => {
+        const d = disp[i];
+        const v = vel[i];
+        for (let j = 0; j < N; j++) {
+          const x = j * step;
+          const dx = x - s.x;
+          const dy = baseY(layer, x, t) - s.y;
+          const g = Math.exp(-(dx * dx) / (2 * SPREAD_X * SPREAD_X)) * Math.exp(-(dy * dy) / (2 * SPREAD_Y * SPREAD_Y));
+          const target = s.amount * layer.push * g;
+          v[j] += (K * (target - d[j]) - C * v[j] + SPLASH * splash * g * (layer.push / 100)) * dt;
+          d[j] += v[j] * dt;
+        }
+        paths[i]?.setAttribute('d', wavePath(layer, t, d));
+      });
+      raf = requestAnimationFrame(frame);
+    };
+
+    const start = () => {
+      if (!raf) {
+        last = 0;
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    // Solo se anima cuando se ve en pantalla y si no tienes "reducir movimiento"
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = true;
+    const update = () => (reduce.matches || !visible ? stop() : start());
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    }).observe(svg);
+    reduce.addEventListener('change', update);
+    update();
+  });
+</script>
+
+<style>
+  .waves {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 400px;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
+    mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .wave {
+    opacity: var(--o2);
+    animation: breathe var(--b) ease-in-out infinite alternate;
+  }
+  .wave--a {
+    fill: var(--wave1);
+  }
+  .wave--b {
+    fill: var(--wave2);
+  }
+  @keyframes breathe {
+    from {
+      opacity: var(--o1);
+    }
+    to {
+      opacity: var(--o2);
+    }
+  }
+</style>

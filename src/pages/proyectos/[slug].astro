@@ -1,0 +1,629 @@
+---
+// Página de cada proyecto. Se genera sola para cada archivo de src/content/proyectos/.
+// Las secciones solo aparecen si el proyecto tiene esos datos.
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TechIcon from '../../components/TechIcon.astro';
+import Icon from '../../components/Icon.astro';
+import { tecnologias } from '../../data/tecnologias';
+import { url, enlace } from '../../utils/url';
+
+export async function getStaticPaths() {
+  const proyectos = (await getCollection('proyectos')).sort((a, b) => a.data.orden - b.data.orden);
+  return proyectos.map((proyecto, i) => ({
+    params: { slug: proyecto.id },
+    props: { proyecto, siguiente: proyectos[(i + 1) % proyectos.length] },
+  }));
+}
+
+const { proyecto, siguiente } = Astro.props;
+const d = proyecto.data;
+const { Content } = await render(proyecto);
+const tieneCuerpo = Boolean(proyecto.body?.trim());
+const ambas = Boolean(d.explicacionSencilla && d.explicacionTecnica);
+const ficha = [
+  ...d.ficha,
+  { campo: 'Hecho con', valor: d.tecnologias.map((id) => tecnologias[id].nombre).join(', ') },
+];
+---
+
+<BaseLayout title={d.titulo} description={d.resumen}>
+  <article class="container page">
+    <section class="hero">
+      <div class="hero-text" data-reveal>
+        <a class="back" href={url('proyectos/')}><Icon name="arrow-left" size={18} /> Todos los proyectos</a>
+        <div class="tags">
+          <span>{d.tipo}</span>
+          {d.etiquetas.map((e) => <span>{e}</span>)}
+        </div>
+        <h1>{d.titulo}</h1>
+        <p class="lead">{d.resumen}</p>
+        <div class="actions">
+          {d.enlaces.map((e) => (
+            <a class={`btn ${e.principal ? 'btn--primary' : ''}`} href={enlace(e.url)}>{e.texto}</a>
+          ))}
+        </div>
+      </div>
+      <div class={`logo ${d.portada ? 'logo--photo' : ''}`} style={`background:${d.fondoLogo};--i:1`} data-reveal>
+        {d.portada ? (
+          <img src={url(d.portada)} alt={`Foto de ${d.titulo}`} />
+        ) : (
+          <img src={url(d.logo)} alt={`Logotipo de ${d.titulo}`} style={d.filtroLogo ? `filter:${d.filtroLogo}` : undefined} />
+        )}
+      </div>
+    </section>
+
+    {(d.explicacionSencilla || d.explicacionTecnica) && (
+      <section class="block" data-reveal>
+        <div class="block-head">
+          <h2>Qué es</h2>
+          {ambas && (
+            <div class="toggle" role="group" aria-label="Tipo de explicación">
+              <button type="button" class="is-on" aria-pressed="true" data-mode="sencilla">Explicación sencilla</button>
+              <button type="button" aria-pressed="false" data-mode="tecnica">Técnica</button>
+            </div>
+          )}
+        </div>
+        <div class="explain">
+          {d.explicacionSencilla && <p data-panel="sencilla">{d.explicacionSencilla}</p>}
+          {d.explicacionTecnica && (
+            <p data-panel="tecnica" hidden={ambas}>
+              {d.explicacionTecnica}
+            </p>
+          )}
+        </div>
+      </section>
+    )}
+
+    {d.pasos.length > 0 && (
+      <section class="block">
+        <h2 data-reveal>Cómo funciona</h2>
+        <ol class="steps">
+          {d.pasos.map((paso, i) => (
+            <li data-reveal style={`--i:${i}`}>
+              <span class="num">{i + 1}</span>
+              <h3>{paso.titulo}</h3>
+              <p>{paso.texto}</p>
+              {paso.tecnologia && (
+                <span class="step-tech">
+                  <TechIcon id={paso.tecnologia} size={22} />
+                  {tecnologias[paso.tecnologia].nombre}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    {d.capturas.length > 0 && (
+      <section class="block">
+        <h2 data-reveal>Así se ve</h2>
+        <div class="gallery">
+          {d.capturas.map((c, i) => (
+            <figure class={`shot shot--${c.formato}`} data-reveal style={`--i:${Math.min(i, 4)}`}>
+              <button type="button" class="shot-btn" data-shot={i} aria-label={`Ampliar: ${c.alt}`}>
+                <img src={url(c.src)} alt={c.alt} loading="lazy" />
+              </button>
+              {c.pie && <figcaption>{c.pie}</figcaption>}
+            </figure>
+          ))}
+        </div>
+        <dialog class="lightbox" data-lightbox aria-label="Captura ampliada">
+          <button type="button" class="lb-close" data-lb-close aria-label="Cerrar"><Icon name="close" size={22} /></button>
+          {d.capturas.length > 1 && (
+            <button type="button" class="lb-nav lb-prev" data-lb-prev aria-label="Anterior"><Icon name="arrow-left" size={22} /></button>
+            <button type="button" class="lb-nav lb-next" data-lb-next aria-label="Siguiente"><Icon name="arrow-right" size={22} /></button>
+          )}
+          <figure class="lb-figure">
+            <img data-lb-img alt="" />
+            <figcaption data-lb-caption></figcaption>
+          </figure>
+          <script is:inline type="application/json" data-lb-data set:html={JSON.stringify(d.capturas.map((c) => ({ src: url(c.src), alt: c.alt, pie: c.pie ?? '' })))} />
+        </dialog>
+      </section>
+    )}
+
+    {import.meta.env.DEV && d.capturas.length === 0 && (
+      <section class="block dev-hint">
+        <h2>Así se ve</h2>
+        <div class="dev-box">
+          <strong>Este aviso solo lo ves tú en local (no sale en la web publicada).</strong>
+          <span>
+            Para añadir fotos a este proyecto, guárdalas en <code>public/img/proyectos/{proyecto.id}/</code> y añádelas en
+            <code>capturas</code> de <code>src/content/proyectos/{proyecto.id}.md</code>.
+          </span>
+        </div>
+      </section>
+    )}
+
+    <section class="block two">
+      <div data-reveal>
+        <h2>En resumen</h2>
+        <table class="facts">
+          <tbody>
+            {ficha.map((f) => (
+              <tr>
+                <th scope="row">{f.campo}</th>
+                <td>{f.valor}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {d.aprendizaje && (
+        <div data-reveal style="--i:1">
+          <h2>Qué aprendí</h2>
+          <p class="learned">{d.aprendizaje}</p>
+        </div>
+      )}
+    </section>
+
+    {tieneCuerpo && (
+      <section class="block prose" data-reveal>
+        <h2>Más detalles</h2>
+        <Content />
+      </section>
+    )}
+
+    {siguiente.id !== proyecto.id && (
+      <a class="next" href={url(`proyectos/${siguiente.id}/`)} data-reveal>
+        <span>
+          <span class="next-label">Siguiente proyecto</span>
+          <span class="next-title">{siguiente.data.titulo}</span>
+        </span>
+        <Icon name="arrow-right" size={30} />
+      </a>
+    )}
+  </article>
+</BaseLayout>
+
+<script>
+  // Galería: al pulsar una captura se abre en grande
+  const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+  if (dialog) {
+    const shots = JSON.parse(dialog.querySelector('[data-lb-data]')!.textContent || '[]') as {
+      src: string;
+      alt: string;
+      pie: string;
+    }[];
+    const img = dialog.querySelector<HTMLImageElement>('[data-lb-img]')!;
+    const cap = dialog.querySelector<HTMLElement>('[data-lb-caption]')!;
+    let current = 0;
+    const show = (i: number) => {
+      current = (i + shots.length) % shots.length;
+      img.src = shots[current].src;
+      img.alt = shots[current].alt;
+      cap.textContent = shots[current].pie;
+    };
+    document.querySelectorAll<HTMLButtonElement>('[data-shot]').forEach((b) =>
+      b.addEventListener('click', () => {
+        show(Number(b.dataset.shot));
+        dialog.showModal();
+      }),
+    );
+    dialog.querySelector('[data-lb-close]')?.addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-lb-prev]')?.addEventListener('click', () => show(current - 1));
+    dialog.querySelector('[data-lb-next]')?.addEventListener('click', () => show(current + 1));
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(current - 1);
+      if (e.key === 'ArrowRight') show(current + 1);
+    });
+  }
+
+  // Interruptor "Explicación sencilla / Técnica"
+  document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.mode;
+      document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => {
+        p.hidden = p.dataset.panel !== mode;
+      });
+    }),
+  );
+</script>
+
+<style>
+  .page {
+    max-width: 1100px;
+    padding-top: 140px;
+    padding-bottom: 104px;
+    display: flex;
+    flex-direction: column;
+    gap: 96px;
+  }
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 40px 56px;
+  }
+  .hero-text {
+    flex: 1 1 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .back {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .back:hover {
+    color: var(--link);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tags span {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--surf2);
+    font-size: 14px;
+  }
+  h1 {
+    font-size: clamp(48px, 6vw, 80px);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-weight: 780;
+  }
+  .lead {
+    font-size: 22px;
+    line-height: 1.45;
+    color: var(--muted);
+    max-width: 26em;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .logo {
+    flex: 1 1 340px;
+    max-width: 440px;
+    aspect-ratio: 1;
+    border-radius: 32px;
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+  }
+  .logo img {
+    width: 66%;
+    height: 66%;
+    object-fit: contain;
+  }
+
+  .block {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  h2 {
+    font-size: 36px;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-weight: 750;
+  }
+  .block-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .toggle {
+    display: flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--surf);
+    border: 1px solid var(--line);
+  }
+  .toggle button {
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background 0.25s,
+      color 0.25s;
+  }
+  .toggle button.is-on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .explain {
+    padding: 36px 40px;
+    border-radius: 24px;
+    background: var(--surf);
+    border: 1px solid var(--line);
+  }
+  .explain p {
+    font-size: 21px;
+    line-height: 1.6;
+    max-width: 40em;
+  }
+
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 16px;
+    counter-reset: none;
+  }
+  .steps li {
+    padding: 28px;
+    border-radius: 24px;
+    border: 1px solid var(--line);
+    background: var(--surf);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .num {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 750;
+  }
+  .steps h3 {
+    font-size: 21px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .steps p {
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .step-tech {
+    margin-top: auto;
+    padding-top: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .logo--photo {
+    overflow: hidden;
+  }
+  .logo--photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Galería de capturas: las de móvil son estrechas y las anchas ocupan dos columnas */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  .shot {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .shot--ancho {
+    grid-column: span 2;
+  }
+  .shot-btn {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--surf);
+    cursor: zoom-in;
+    transition:
+      border-color 0.3s,
+      box-shadow 0.3s;
+  }
+  .shot-btn:hover {
+    border-color: var(--accent);
+    box-shadow: var(--card-shadow);
+  }
+  .shot-btn img {
+    width: 100%;
+    object-fit: cover;
+    transition: transform 0.5s var(--ease);
+  }
+  .shot--movil .shot-btn img {
+    aspect-ratio: 9 / 19.5;
+  }
+  .shot--ancho .shot-btn img {
+    aspect-ratio: 16 / 10;
+  }
+  .shot-btn:hover img {
+    transform: scale(1.03);
+  }
+  .shot figcaption {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  @media (max-width: 560px) {
+    .shot--ancho {
+      grid-column: auto;
+    }
+  }
+
+  .lightbox {
+    width: min(1100px, 94vw);
+    max-height: 92vh;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .lightbox::backdrop {
+    background: rgba(3, 6, 14, 0.82);
+    backdrop-filter: blur(6px);
+  }
+  .lb-figure {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .lb-figure img {
+    max-width: 100%;
+    max-height: 82vh;
+    border-radius: 18px;
+    object-fit: contain;
+  }
+  .lb-figure figcaption {
+    color: #e7ecf8;
+    font-size: 15px;
+  }
+  .lb-close,
+  .lb-nav {
+    position: fixed;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(12, 19, 38, 0.7);
+    color: #fff;
+    cursor: pointer;
+  }
+  .lb-close {
+    top: 20px;
+    right: 20px;
+  }
+  .lb-prev {
+    left: 20px;
+    top: 50%;
+  }
+  .lb-next {
+    right: 20px;
+    top: 50%;
+  }
+
+  .dev-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 28px;
+    border-radius: 20px;
+    border: 2px dashed var(--line);
+    color: var(--muted);
+  }
+  .dev-box strong {
+    color: var(--text);
+  }
+  .dev-box code {
+    font-size: 14px;
+    color: var(--link);
+  }
+
+  .two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+    gap: 40px 56px;
+  }
+  .two > div {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .facts {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .facts th,
+  .facts td {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+    font-size: 16px;
+  }
+  .facts tr:last-child th,
+  .facts tr:last-child td {
+    border-bottom: 0;
+  }
+  .facts th {
+    width: 34%;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .learned {
+    font-size: 18px;
+    color: var(--muted);
+  }
+  .prose :global(p) {
+    max-width: 42em;
+    margin-bottom: 1em;
+  }
+
+  .next {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 32px 36px;
+    border-radius: 28px;
+    border: 1px solid var(--line);
+    background: var(--surf);
+    color: var(--accent);
+    transition:
+      opacity 0.7s ease,
+      border-color 0.3s,
+      transform 0.3s var(--ease);
+  }
+  .next:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+  }
+  .next > span {
+    display: flex;
+    flex-direction: column;
+    color: var(--text);
+  }
+  .next-label {
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .next-title {
+    font-size: 30px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+</style>

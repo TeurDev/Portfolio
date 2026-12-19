@@ -1,0 +1,87 @@
+---
+// Página que sale cuando alguien entra en una dirección que no existe.
+// GitHub Pages la usa sola: no hay que configurar nada.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Waves from '../components/Waves.astro';
+import { url } from '../utils/url';
+---
+
+<BaseLayout title="Página no encontrada">
+  <section class="lost" data-waves-area>
+    <Waves />
+    <div class="container content">
+      <p class="code" aria-hidden="true">404</p>
+      <h1>Aquí no llega la señal</h1>
+      <p class="text">Esta página no existe. Puede que el enlace esté mal escrito o que la página se haya movido.</p>
+      <div class="actions">
+        <a class="btn btn--primary" href={url()}>Volver al inicio</a>
+        <a class="btn" href={url('proyectos/')}>Ver proyectos</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .lost {
+    position: relative;
+    min-height: max(680px, 100svh);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 140px 0 240px;
+    text-align: center;
+  }
+  .content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .code {
+    font-size: clamp(110px, 22vw, 220px);
+    line-height: 0.85;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    font-variation-settings: 'opsz' 96;
+    background: linear-gradient(180deg, var(--text) 30%, transparent 105%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: flicker 4s steps(1) infinite;
+  }
+  /* Parpadeo de "señal perdida" de vez en cuando */
+  @keyframes flicker {
+    0%,
+    86%,
+    92%,
+    100% {
+      opacity: 1;
+    }
+    88% {
+      opacity: 0.35;
+    }
+    90% {
+      opacity: 0.8;
+    }
+  }
+  h1 {
+    font-size: clamp(32px, 4.5vw, 52px);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    font-weight: 750;
+  }
+  .text {
+    max-width: 32em;
+    font-size: 19px;
+    color: var(--muted);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 10px;
+  }
+</style>

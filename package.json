@@ -1,20 +1,20 @@
 {
-  "name": "web",
-  "version": "1.0.0",
-  "main": "index.js",
+  "name": "teurdev-portfolio",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "spotify:token": "node spotify/obtener-token.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
   "dependencies": {
-    "@tailwindcss/cli": "^4.1.10"
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "astro": "^7.5.2"
   },
-  "devDependencies": {
-    "autoprefixer": "^10.4.21",
-    "postcss": "^8.5.6",
-    "tailwindcss": "^4.1.12"
+  "engines": {
+    "node": ">=22.23.4"
   }
 }

@@ -1,0 +1,80 @@
+---
+// Botón de modo claro/oscuro con un icono que se transforma de sol a luna.
+// En modo oscuro enseña el sol (para pasar a claro) y en modo claro, la luna.
+interface Props {
+  id: string; // único por página, para la máscara del SVG
+}
+const { id } = Astro.props;
+const maskId = `luna-${id}`;
+---
+
+<button class="theme-toggle js-theme" type="button" aria-label="Cambiar entre modo claro y oscuro">
+  <svg class="ti" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <mask id={maskId}>
+      <rect width="24" height="24" fill="white"></rect>
+      <circle class="ti-cut" cx="17" cy="7" r="6.5" fill="black"></circle>
+    </mask>
+    <circle class="ti-core" cx="12" cy="12" r="5" fill="currentColor" mask={`url(#${maskId})`}></circle>
+    <g class="ti-rays" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="12" y1="1.5" x2="12" y2="3.5"></line>
+      <line x1="12" y1="20.5" x2="12" y2="22.5"></line>
+      <line x1="1.5" y1="12" x2="3.5" y2="12"></line>
+      <line x1="20.5" y1="12" x2="22.5" y2="12"></line>
+      <line x1="4.6" y1="4.6" x2="6" y2="6"></line>
+      <line x1="18" y1="18" x2="19.4" y2="19.4"></line>
+      <line x1="4.6" y1="19.4" x2="6" y2="18"></line>
+      <line x1="18" y1="6" x2="19.4" y2="4.6"></line>
+    </g>
+  </svg>
+</button>
+
+<style>
+  .theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      background 0.2s;
+  }
+  .theme-toggle:hover {
+    border-color: var(--accent);
+  }
+  .ti {
+    overflow: visible;
+    transition: transform 0.6s var(--ease);
+  }
+  .ti-core,
+  .ti-cut,
+  .ti-rays {
+    transform-origin: 12px 12px;
+    transition:
+      transform 0.6s var(--ease),
+      opacity 0.4s;
+  }
+  /* Modo oscuro: SOL (núcleo pequeño, rayos fuera, la "mordida" escondida) */
+  .ti-cut {
+    transform: translate(9px, -9px);
+  }
+
+  /* Modo claro: LUNA (núcleo grande, la mordida entra, los rayos giran y desaparecen) */
+  :global([data-theme='light']) .ti {
+    transform: rotate(-30deg);
+  }
+  :global([data-theme='light']) .ti-core {
+    transform: scale(1.75);
+  }
+  :global([data-theme='light']) .ti-cut {
+    transform: translate(0, 0);
+  }
+  :global([data-theme='light']) .ti-rays {
+    transform: rotate(90deg) scale(0.4);
+    opacity: 0;
+  }
+</style>

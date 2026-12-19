@@ -1,0 +1,93 @@
+---
+// Botón para volver arriba. Aparece cuando ya has bajado bastante.
+// En ordenador lleva texto; en el móvil es solo una flecha.
+import Icon from './Icon.astro';
+---
+
+<button class="to-top" type="button" data-to-top>
+  <span class="arrow"><Icon name="arrow-up" size={18} /></span>
+  <span class="label">Volver arriba</span>
+</button>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-to-top]');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const onScroll = () => btn?.classList.toggle('is-visible', window.scrollY > window.innerHeight * 0.9);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  btn?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: reduce.matches ? 'auto' : 'smooth' });
+  });
+</script>
+
+<style>
+  .to-top {
+    position: fixed;
+    right: clamp(16px, 3vw, 32px);
+    bottom: clamp(16px, 3vw, 32px);
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 20px 0 8px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass-tint);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 650;
+    box-shadow:
+      inset 0 1px 0 var(--glass-shine),
+      0 12px 32px rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(12px) saturate(170%);
+    -webkit-backdrop-filter: blur(12px) saturate(170%);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(16px);
+    transition:
+      opacity 0.35s,
+      transform 0.4s var(--ease),
+      visibility 0.35s,
+      border-color 0.2s,
+      background 0.2s;
+  }
+  .arrow {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    transition: transform 0.35s var(--ease);
+  }
+  .to-top.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  .to-top:hover {
+    border-color: var(--accent);
+  }
+  .to-top:hover .arrow {
+    transform: translateY(-3px);
+  }
+
+  /* En el móvil: solo la flecha */
+  @media (max-width: 640px) {
+    .to-top {
+      padding: 6px;
+    }
+    .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+</style>

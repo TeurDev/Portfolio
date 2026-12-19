@@ -1,0 +1,417 @@
+---
+// Lo que estás escuchando en Spotify, en el footer. Los datos llegan de tu Worker de Cloudflare
+// (src/data/musica.ts). Si no está configurado o no hay nada que enseñar, no aparece.
+//
+// Normas de Spotify que se cumplen aquí (no las quites):
+//  - Logo de Spotify junto a los datos y enlace a Spotify en la canción, los artistas y la carátula.
+//  - Carátula sin recortar ni tapar, con esquinas de 4 px.
+//  - Si un nombre no cabe se corta con "…", pero se ve entero al pasar el ratón.
+import Icon from './Icon.astro';
+import { musica } from '../data/musica';
+---
+
+{musica.worker && (
+  <div class="np" data-np data-endpoint={musica.worker} data-every={musica.cadaSegundos} data-status="off" hidden>
+    <a class="art" data-np-art target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+      <img data-np-img alt="" width="72" height="72" decoding="async" />
+    </a>
+    <div class="info">
+      <div class="head">
+        <span class="state">
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span data-np-state></span>
+        </span>
+        <a class="spotify" data-np-open target="_blank" rel="noopener" aria-label="Escuchar en Spotify">
+          <Icon name="spotify" size={22} />
+          <span class="spotify-text">Escuchar en Spotify</span>
+        </a>
+      </div>
+      <a class="title" data-np-title target="_blank" rel="noopener"></a>
+      <span class="artists" data-np-artists></span>
+      <span class="ago" data-np-ago></span>
+      <div class="progress" aria-hidden="true">
+        <span class="bar"><span data-np-bar></span></span>
+        <span class="time" data-np-time></span>
+      </div>
+    </div>
+  </div>
+)}
+
+<script>
+  const caja = document.querySelector<HTMLElement>('[data-np]');
+
+  type Artista = { name: string; url: string | null };
+  type Cancion = { title: string; url: string | null; album: string; image: string | null; durationMs: number; artists: Artista[] };
+  type Datos = { status: string; at: number; progressMs?: number; playedAt?: string; track?: Cancion };
+
+  if (caja) {
+    const endpoint = caja.dataset.endpoint!;
+    const cada = Math.max(15, Number(caja.dataset.every) || 30) * 1000;
+    const $ = <T extends HTMLElement>(s: string) => caja.querySelector<T>(s)!;
+    const img = $<HTMLImageElement>('[data-np-img]');
+    const art = $<HTMLAnchorElement>('[data-np-art]');
+    const titulo = $<HTMLAnchorElement>('[data-np-title]');
+    const artistas = $('[data-np-artists]');
+    const estado = $('[data-np-state]');
+    const abrir = $<HTMLAnchorElement>('[data-np-open]');
+    const barra = $('[data-np-bar]');
+    const tiempo = $('[data-np-time]');
+    const hace = $('[data-np-ago]');
+
+    // Solo se aceptan enlaces de Spotify
+    const enlaceSpotify = (u: string | null | undefined) => (u && u.startsWith('https://open.spotify.com/') ? u : null);
+    const fmt = (ms: number) => {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    };
+    const rel = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+    const haceCuanto = (iso: string) => {
+      const seg = (new Date(iso).getTime() - Date.now()) / 1000;
+      const pasos: [number, Intl.RelativeTimeFormatUnit][] = [
+        [60, 'second'],
+        [60, 'minute'],
+        [24, 'hour'],
+        [7, 'day'],
+        [4.35, 'week'],
+        [12, 'month'],
+      ];
+      let v = seg;
+      for (const [tam, unidad] of pasos) {
+        if (Math.abs(v) < tam) return rel.format(Math.round(v), unidad);
+        v /= tam;
+      }
+      return rel.format(Math.round(v), 'year');
+    };
+
+    let actual: Datos | null = null;
+    let recibido = 0; // momento en que llegaron los datos, para mover la barra en directo
+
+    const pintar = (d: Datos) => {
+      const t = d.track;
+      if (!t || !['playing', 'paused', 'recent'].includes(d.status)) {
+        caja.hidden = true;
+        return;
+      }
+      const cambio = actual?.track?.url !== t.url || actual?.status !== d.status;
+      actual = d;
+      recibido = Date.now();
+      caja.dataset.status = d.status;
+
+      const url = enlaceSpotify(t.url);
+      for (const a of [art, titulo, abrir]) {
+        if (url) a.href = url;
+        else a.removeAttribute('href');
+      }
+      if (t.image && t.image.startsWith('https://')) {
+        if (img.src !== t.image) img.src = t.image;
+        art.hidden = false;
+      } else {
+        art.hidden = true; // Spotify permite no enseñar carátula si no hay
+      }
+
+      titulo.textContent = t.title;
+      titulo.title = t.album ? `${t.title} · ${t.album}` : t.title;
+      artistas.replaceChildren();
+      t.artists.forEach((ar, i) => {
+        if (i) artistas.append(', ');
+        const u = enlaceSpotify(ar.url);
+        const el = document.createElement(u ? 'a' : 'span');
+        el.textContent = ar.name;
+        if (u && el instanceof HTMLAnchorElement) {
+          el.href = u;
+          el.target = '_blank';
+          el.rel = 'noopener';
+        }
+        artistas.append(el);
+      });
+      artistas.title = t.artists.map((a) => a.name).join(', ');
+
+      estado.textContent =
+        d.status === 'playing'
+          ? 'Escuchando ahora'
+          : d.status === 'paused'
+            ? 'En pausa'
+            : 'Lo último que escuché';
+      hace.textContent = d.status === 'recent' && d.playedAt ? haceCuanto(d.playedAt).replace(/^./, (c) => c.toUpperCase()) : '';
+      moverBarra();
+
+      if (caja.hidden) {
+        caja.hidden = false;
+        caja.classList.add('is-in');
+      } else if (cambio) {
+        caja.classList.remove('is-swap');
+        void caja.offsetWidth;
+        caja.classList.add('is-swap');
+      }
+    };
+
+    const moverBarra = () => {
+      if (!actual?.track || actual.status === 'recent') return;
+      const dur = actual.track.durationMs || 1;
+      const extra = actual.status === 'playing' ? Date.now() - recibido : 0;
+      const prog = Math.min(dur, (actual.progressMs ?? 0) + extra);
+      barra.style.transform = `scaleX(${prog / dur})`;
+      tiempo.textContent = `${fmt(prog)} / ${fmt(dur)}`;
+      // Al acabar la canción, pregunta antes de tiempo
+      if (actual.status === 'playing' && prog >= dur) {
+        actual = { ...actual, status: 'paused' };
+        setTimeout(pedir, 2000);
+      }
+    };
+
+    let pidiendo = false;
+    const pedir = async () => {
+      if (pidiendo || document.hidden) return;
+      pidiendo = true;
+      try {
+        const r = await fetch(endpoint, { cache: 'no-store' });
+        if (r.ok) pintar(await r.json());
+      } catch {
+        // Sin conexión o Worker caído: se deja lo que hubiera
+      } finally {
+        pidiendo = false;
+      }
+    };
+
+    pedir();
+    setInterval(pedir, cada);
+    setInterval(moverBarra, 1000);
+    document.addEventListener('visibilitychange', () => !document.hidden && pedir());
+  }
+</script>
+
+<style>
+  .np {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    width: min(100%, 460px);
+    padding: 12px 16px 12px 12px;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: var(--surf);
+    color: var(--text);
+    transition:
+      border-color 0.4s,
+      box-shadow 0.4s;
+  }
+  .np[hidden] {
+    display: none;
+  }
+  .np[data-status='playing'] {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    box-shadow: 0 18px 44px -26px var(--glow);
+  }
+  .np.is-in {
+    animation: np-in 0.6s var(--ease);
+  }
+  .np.is-swap .info,
+  .np.is-swap .art {
+    animation: np-swap 0.5s var(--ease);
+  }
+  @keyframes np-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes np-swap {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  /* Carátula: tal cual la da Spotify, esquinas de 4 px */
+  .art {
+    display: block;
+    width: 72px;
+    height: 72px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--surf2);
+  }
+  .art[hidden] {
+    display: none;
+  }
+  .art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 2px;
+  }
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-status='playing'] .state {
+    color: var(--link);
+  }
+
+  /* Barritas: se mueven solo si está sonando */
+  .eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 12px;
+    flex: none;
+  }
+  .eq i {
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: currentColor;
+    transform-origin: bottom;
+    transform: scaleY(0.5);
+  }
+  [data-status='playing'] .eq i {
+    animation: eq 0.9s ease-in-out infinite alternate;
+  }
+  [data-status='playing'] .eq i:nth-child(2) {
+    animation-duration: 0.65s;
+    animation-delay: -0.3s;
+  }
+  [data-status='playing'] .eq i:nth-child(3) {
+    animation-duration: 1.1s;
+    animation-delay: -0.6s;
+  }
+  [data-status='recent'] .eq {
+    display: none;
+  }
+  @keyframes eq {
+    from {
+      transform: scaleY(0.25);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  /* Logo y enlace de Spotify: blanco en oscuro y negro en claro, como piden sus normas */
+  .spotify {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+  .spotify :global(svg) {
+    color: #fff;
+    flex: none;
+  }
+  :global([data-theme='light']) .spotify :global(svg) {
+    color: #000;
+  }
+  .spotify:hover {
+    color: var(--text);
+  }
+
+  .title {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .artists {
+    font-size: 14px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .title:hover,
+  .artists :global(a:hover) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .artists :global(a) {
+    color: inherit;
+  }
+
+  .ago {
+    display: none;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  [data-status='recent'] .ago {
+    display: block;
+  }
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  [data-status='recent'] .progress {
+    display: none;
+  }
+  .bar {
+    flex: 1;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 1s linear;
+  }
+  [data-status='paused'] .bar span {
+    background: var(--muted);
+  }
+  .time {
+    flex: none;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 420px) {
+    .spotify-text {
+      display: none;
+    }
+    .art {
+      width: 64px;
+      height: 64px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-status='playing'] .eq i {
+      animation: none;
+      transform: scaleY(0.7);
+    }
+  }
+</style>

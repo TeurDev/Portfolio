@@ -1,0 +1,23 @@
+---
+// Muestra el icono de una tecnología. Los iconos están en /public/icons/,
+// así que se sirven desde tu propia web: no dependen de ninguna página externa.
+import { tecnologias, type IdTecnologia, type Tecnologia } from '../data/tecnologias';
+import { url } from '../utils/url';
+
+interface Props {
+  id: IdTecnologia;
+  size?: number;
+  class?: string;
+}
+const { id, size = 24, class: className = '' } = Astro.props;
+const tec: Tecnologia = tecnologias[id];
+---
+
+{tec.iconoOscuro ? (
+  <span class={`has-dark ${className}`} style={`width:${size}px;height:${size}px;display:inline-grid;flex:none`}>
+    <img class="icon-light" src={url(`icons/${tec.icono}`)} alt="" width={size} height={size} loading="lazy" />
+    <img class="icon-dark" src={url(`icons/${tec.iconoOscuro}`)} alt="" width={size} height={size} loading="lazy" />
+  </span>
+) : (
+  <img class={className} src={url(`icons/${tec.icono}`)} alt="" width={size} height={size} loading="lazy" style="flex:none" />
+)}

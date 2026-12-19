@@ -1,0 +1,459 @@
+---
+// Página con TODOS los proyectos y el filtro por tecnología.
+// Los botones del filtro se crean solos con las tecnologías que usan tus proyectos.
+// Se ven POR_PAGINA proyectos cada vez; si hay más (con o sin filtro) salen las flechas para pasar de página.
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TechIcon from '../../components/TechIcon.astro';
+import { tecnologias, idsTecnologias, type IdTecnologia } from '../../data/tecnologias';
+import Icon from '../../components/Icon.astro';
+import { url, enlace } from '../../utils/url';
+
+const POR_PAGINA = 4; // si lo cambias, cámbialo también en el <script> de abajo
+
+const proyectos = (await getCollection('proyectos')).sort((a, b) => a.data.orden - b.data.orden);
+const usadas = new Set<IdTecnologia>(proyectos.flatMap((p) => p.data.tecnologias));
+const filtro = idsTecnologias.filter((id) => usadas.has(id));
+---
+
+<BaseLayout title="Proyectos" description="Todos los proyectos de Jorge Eugenio, con las tecnologías que usa cada uno.">
+  <div class="container page">
+    <header class="head" data-reveal>
+      <h1>Proyectos</h1>
+      <p>Todo lo que he hecho hasta ahora. Elige una o varias tecnologías para ver en qué proyectos las he usado.</p>
+    </header>
+
+    <div class="filters" role="group" aria-label="Filtrar por tecnología" data-reveal style="--i:1">
+      <button class="chip is-on" type="button" aria-pressed="true" data-all>Todas</button>
+      {filtro.map((id) => (
+        <button class="chip" type="button" aria-pressed="false" data-tech={id}>
+          <TechIcon id={id} size={22} />
+          {tecnologias[id].nombre}
+        </button>
+      ))}
+    </div>
+    <p class="result" aria-live="polite" data-result>Mostrando los {proyectos.length} proyectos.</p>
+
+    <!-- Aquí no hay animación al bajar: todo se ve desde el principio para que se note que hay más -->
+    <div class="list" data-list>
+      {proyectos.map((p, i) => (
+        <article class="row" data-project data-techs={p.data.tecnologias.join(' ')} hidden={i >= POR_PAGINA}>
+          <a class={`art ${p.data.portada ? 'art--photo' : ''}`} href={url(`proyectos/${p.id}/`)} style={`background:${p.data.fondoLogo}`} tabindex="-1" aria-hidden="true">
+            {p.data.portada ? (
+              <img src={url(p.data.portada)} alt="" loading="lazy" />
+            ) : (
+              <img src={url(p.data.logo)} alt="" loading="lazy" style={p.data.filtroLogo ? `filter:${p.data.filtroLogo}` : undefined} />
+            )}
+          </a>
+          <div class="info">
+            <span class="type">{p.data.tipo}</span>
+            <h2><a href={url(`proyectos/${p.id}/`)}>{p.data.titulo}</a></h2>
+            <p>{p.data.resumen}</p>
+            <ul class="techs" aria-label="Hecho con">
+              {p.data.tecnologias.map((id) => (
+                <li data-chip={id}>
+                  <TechIcon id={id} size={20} />
+                  {tecnologias[id].nombre}
+                </li>
+              ))}
+            </ul>
+            <div class="links">
+              <a class="text-link" href={url(`proyectos/${p.id}/`)}>Ver proyecto</a>
+              {p.data.enlaces.map((e) => (
+                <a class="text-link" href={enlace(e.url)}>{e.texto}</a>
+              ))}
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <nav class="pager" aria-label="Páginas de proyectos" data-pager hidden={proyectos.length <= POR_PAGINA}>
+      <button class="pg-btn" type="button" data-prev>
+        <Icon name="arrow-left" size={18} /> Anteriores
+      </button>
+      <div class="pg-nums" data-nums></div>
+      <button class="pg-btn pg-btn--next" type="button" data-next>
+        Siguientes <Icon name="arrow-right" size={18} />
+      </button>
+    </nav>
+  </div>
+</BaseLayout>
+
+<script>
+  const nombres: Record<string, string> = {};
+  document.querySelectorAll<HTMLButtonElement>('[data-tech]').forEach((b) => {
+    nombres[b.dataset.tech!] = b.textContent!.trim();
+  });
+  const chips = document.querySelectorAll<HTMLButtonElement>('[data-tech]');
+  const all = document.querySelector<HTMLButtonElement>('[data-all]')!;
+  const rows = document.querySelectorAll<HTMLElement>('[data-project]');
+  const result = document.querySelector<HTMLElement>('[data-result]')!;
+  const sel = new Set<string>();
+  const POR_PAGINA = 4;
+  let pagina = 0;
+  const list = document.querySelector<HTMLElement>('[data-list]')!;
+  const pager = document.querySelector<HTMLElement>('[data-pager]')!;
+  const prev = pager.querySelector<HTMLButtonElement>('[data-prev]')!;
+  const next = pager.querySelector<HTMLButtonElement>('[data-next]')!;
+  const nums = pager.querySelector<HTMLElement>('[data-nums]')!;
+
+  const render = () => {
+    chips.forEach((c) => {
+      const on = sel.has(c.dataset.tech!);
+      c.classList.toggle('is-on', on);
+      c.setAttribute('aria-pressed', String(on));
+    });
+    all.classList.toggle('is-on', sel.size === 0);
+    all.setAttribute('aria-pressed', String(sel.size === 0));
+
+    const coinciden = [...rows].filter((row) => {
+      const techs = row.dataset.techs!.split(' ');
+      return sel.size === 0 || techs.some((t) => sel.has(t));
+    });
+    const visibles = coinciden.length;
+    const paginas = Math.max(1, Math.ceil(visibles / POR_PAGINA));
+    pagina = Math.min(pagina, paginas - 1);
+    const desde = pagina * POR_PAGINA;
+
+    rows.forEach((row) => {
+      const i = coinciden.indexOf(row);
+      const mostrar = i >= desde && i < desde + POR_PAGINA;
+      if (mostrar && row.hidden) {
+        row.classList.remove('is-new');
+        void row.offsetWidth; // reinicia la animación de entrada
+        row.classList.add('is-new');
+      }
+      row.hidden = !mostrar;
+      row.querySelectorAll<HTMLElement>('[data-chip]').forEach((li) => li.classList.toggle('is-on', sel.has(li.dataset.chip!)));
+    });
+
+    // Flechas y números de página
+    pager.hidden = paginas <= 1;
+    prev.disabled = pagina === 0;
+    next.disabled = pagina >= paginas - 1;
+    nums.innerHTML = '';
+    for (let n = 0; n < paginas; n++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pg-num' + (n === pagina ? ' is-on' : '');
+      b.textContent = String(n + 1);
+      b.setAttribute('aria-label', `Página ${n + 1}`);
+      if (n === pagina) b.setAttribute('aria-current', 'page');
+      b.addEventListener('click', () => irA(n));
+      nums.append(b);
+    }
+
+    const rango = paginas > 1 ? ` (del ${desde + 1} al ${Math.min(desde + POR_PAGINA, visibles)})` : '';
+    if (sel.size === 0) {
+      result.textContent = `Mostrando los ${rows.length} proyectos${rango}.`;
+    } else {
+      const lista = [...sel].map((s) => nombres[s]);
+      const techs = lista.length > 1 ? `${lista.slice(0, -1).join(', ')} o ${lista[lista.length - 1]}` : lista[0];
+      result.textContent =
+        visibles === 0
+          ? `Ningún proyecto usa ${techs}.`
+          : `${visibles} ${visibles === 1 ? 'proyecto usa' : 'proyectos usan'} ${techs}${rango}.`;
+    }
+  };
+
+  // Cambiar de página y subir al principio de la lista
+  const irA = (n: number) => {
+    pagina = n;
+    render();
+    const y = list.getBoundingClientRect().top + window.scrollY - 120;
+    if (window.scrollY > y) window.scrollTo({ top: y });
+  };
+  prev.addEventListener('click', () => irA(pagina - 1));
+  next.addEventListener('click', () => irA(pagina + 1));
+  render();
+
+  chips.forEach((c) =>
+    c.addEventListener('click', () => {
+      const id = c.dataset.tech!;
+      if (sel.has(id)) sel.delete(id);
+      else sel.add(id);
+      pagina = 0;
+      render();
+    }),
+  );
+  all.addEventListener('click', () => {
+    sel.clear();
+    pagina = 0;
+    render();
+  });
+</script>
+
+<style>
+  .page {
+    padding-top: 150px;
+    padding-bottom: 104px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 1100px;
+  }
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 680px;
+  }
+  h1 {
+    font-size: clamp(48px, 6vw, 72px);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-weight: 780;
+  }
+  .head p {
+    font-size: 20px;
+    color: var(--muted);
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surf);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background 0.25s,
+      border-color 0.25s,
+      color 0.25s;
+  }
+  .chip[data-all] {
+    padding: 0 18px;
+  }
+  .chip:hover {
+    border-color: var(--accent);
+  }
+  .chip.is-on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .result {
+    color: var(--muted);
+  }
+
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .row {
+    display: flex;
+    gap: 28px;
+    padding: 20px;
+    border-radius: 26px;
+    border: 1px solid var(--line);
+    background: var(--surf);
+  }
+  .row:hover {
+    border-color: var(--accent);
+    box-shadow: var(--card-shadow);
+  }
+  .row[hidden] {
+    display: none;
+  }
+  /* Al cambiar de página o de filtro, los proyectos nuevos entran con un fundido corto */
+  .row.is-new {
+    animation: entra 0.45s var(--ease) both;
+  }
+  @keyframes entra {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  /* ───── Páginas ───── */
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 10px;
+  }
+  .pager[hidden] {
+    display: none;
+  }
+  .pg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 50px;
+    padding: 0 22px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surf);
+    color: var(--text);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    transition:
+      transform 0.25s var(--ease),
+      border-color 0.25s,
+      background 0.25s,
+      box-shadow 0.25s,
+      opacity 0.25s;
+  }
+  .pg-btn--next {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .pg-btn:not(:disabled):hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    box-shadow: 0 14px 32px -16px var(--glow);
+  }
+  .pg-btn:not(:disabled):active {
+    transform: scale(0.97);
+    transition-duration: 0.08s;
+  }
+  .pg-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .pg-nums {
+    display: flex;
+    gap: 6px;
+  }
+  .pg-nums :global(.pg-num) {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    transition:
+      border-color 0.25s,
+      background 0.25s;
+  }
+  .pg-nums :global(.pg-num:hover) {
+    border-color: var(--accent);
+  }
+  .pg-nums :global(.pg-num.is-on) {
+    background: var(--surf2);
+    border-color: var(--accent);
+  }
+  @media (max-width: 560px) {
+    .pg-nums {
+      order: -1;
+      width: 100%;
+      justify-content: center;
+    }
+    .pg-btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+  .art {
+    width: 220px;
+    flex: none;
+    min-height: 200px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .art img {
+    width: 70%;
+    height: 70%;
+    object-fit: contain;
+    transition: transform 0.5s var(--ease);
+  }
+  .art--photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .row:hover .art img {
+    transform: scale(1.05);
+  }
+  .info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 6px 4px;
+  }
+  .type {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .info h2 {
+    font-size: 30px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-weight: 750;
+  }
+  .info h2 a:hover {
+    color: var(--link);
+  }
+  .info p {
+    color: var(--muted);
+    max-width: 40em;
+  }
+  .techs {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .techs li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px 4px 6px;
+    border-radius: 999px;
+    background: var(--surf2);
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 600;
+    transition:
+      border-color 0.25s,
+      background 0.25s;
+  }
+  .techs li.is-on {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+  .links {
+    margin-top: auto;
+    padding-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+  }
+
+  @media (max-width: 760px) {
+    .row {
+      flex-direction: column;
+    }
+    .art {
+      width: 100%;
+      min-height: 180px;
+    }
+  }
+</style>

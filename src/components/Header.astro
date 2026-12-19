@@ -1,0 +1,477 @@
+---
+// Menú de arriba. Es el MISMO en todas las páginas: si cambias algo aquí, cambia en toda la web.
+// Al bajar se encoge y se convierte en una cápsula de cristal (con distorsión en Chrome y Edge).
+import Icon from './Icon.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import { site } from '../data/site';
+import { url } from '../utils/url';
+
+const enProyectos = Astro.url.pathname.startsWith(url('proyectos/'));
+---
+
+<header class="site-header" data-header>
+  <!-- Filtro SVG que distorsiona lo que pasa por detrás del cristal -->
+  <svg class="glass-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="glass-distortion" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.02" numOctaves="2" seed="4" result="noise"></feTurbulence>
+      <feGaussianBlur in="noise" stdDeviation="1.5" result="soft"></feGaussianBlur>
+      <feDisplacementMap in="SourceGraphic" in2="soft" scale="34" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+    </filter>
+  </svg>
+
+  <div class="bar-wrap">
+  <!-- Halo: distorsiona un poco lo que hay justo alrededor del menú (y dentro) -->
+  <div class="halo" aria-hidden="true"></div>
+  <div class="bar">
+    <nav class="side side--left" aria-label="Redes y sobre mí">
+      <a class="nav-icon" href={site.linkedin} aria-label="LinkedIn"><Icon name="linkedin" size={20} /></a>
+      <a class="nav-icon" href={site.github} aria-label="GitHub"><Icon name="github" size={20} /></a>
+      <a class="nav-link" href={url('#sobre-mi')} data-spy="sobre-mi">Sobre mí</a>
+    </nav>
+
+    <a class="brand" href={url()}>{site.marca}</a>
+
+    <nav class="side side--right" aria-label="Secciones">
+      <a class="nav-link" href={url('proyectos/')} data-spy="proyectos" aria-current={enProyectos ? 'page' : undefined}>
+        Proyectos
+      </a>
+      <a class="nav-link" href={url('#contacto')} data-spy="contacto">Contacto</a>
+      <ThemeToggle id="escritorio" />
+    </nav>
+
+    <div class="mobile-actions">
+      <ThemeToggle id="movil" />
+      <button class="burger-btn" type="button" aria-label="Abrir el menú" aria-expanded="false" aria-controls="menu-movil" data-menu-btn>
+        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+  </div>
+
+  <nav class="mobile-panel" id="menu-movil" aria-label="Menú" inert>
+    <a href={url('#sobre-mi')} data-spy="sobre-mi" style="--i:0">Sobre mí</a>
+    <a href={url('proyectos/')} data-spy="proyectos" style="--i:1" aria-current={enProyectos ? 'page' : undefined}>Proyectos</a>
+    <a href={url('#contacto')} data-spy="contacto" style="--i:2">Contacto</a>
+    <div class="mobile-social" style="--i:3">
+      <a class="nav-icon" href={site.linkedin} aria-label="LinkedIn"><Icon name="linkedin" size={20} /></a>
+      <a class="nav-icon" href={site.github} aria-label="GitHub"><Icon name="github" size={20} /></a>
+    </div>
+  </nav>
+</header>
+
+<script>
+  const root = document.documentElement;
+  const header = document.querySelector<HTMLElement>('[data-header]')!;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // La distorsión del cristal solo funciona bien en navegadores basados en Chromium.
+  const brands = (navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }).userAgentData?.brands;
+  if (brands?.some((b) => /Chromium/.test(b.brand))) root.classList.add('glass-svg');
+
+  // 1) Encoger el menú al bajar
+  const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 60);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  // 2) Modo claro / oscuro, con un círculo que se expande desde el botón
+  const setTheme = (next: string) => {
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch {}
+  };
+  document.querySelectorAll<HTMLButtonElement>('.js-theme').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+      if (!document.startViewTransition || reduce.matches) return setTheme(next);
+
+      const r = btn.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      root.classList.add('theme-vt');
+      const vt = document.startViewTransition(() => setTheme(next));
+      vt.ready.then(() =>
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)', pseudoElement: '::view-transition-new(root)' },
+        ),
+      );
+      vt.finished.finally(() => root.classList.remove('theme-vt'));
+    }),
+  );
+
+  // 3) Menú del móvil
+  const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-btn]')!;
+  const panel = document.getElementById('menu-movil')!;
+  const setMenu = (open: boolean) => {
+    header.toggleAttribute('data-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Cerrar el menú' : 'Abrir el menú');
+    panel.inert = !open;
+  };
+  menuBtn.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
+  panel.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setMenu(false);
+  });
+  document.addEventListener('click', (e) => {
+    if (header.hasAttribute('data-open') && !header.contains(e.target as Node)) setMenu(false);
+  });
+
+  // 4) Marcar en el menú la sección en la que estás (solo en el inicio)
+  const links = document.querySelectorAll<HTMLElement>('[data-spy]');
+  const sections = ['sobre-mi', 'proyectos', 'contacto']
+    .map((id) => document.getElementById(id))
+    .filter((s): s is HTMLElement => Boolean(s));
+  if (sections.length) {
+    const visible = new Set<string>();
+    const mark = () => {
+      const current = sections.map((s) => s.id).filter((id) => visible.has(id)).pop();
+      links.forEach((l) => l.classList.toggle('is-active', l.dataset.spy === current));
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => (e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id)));
+        mark();
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    sections.forEach((s) => io.observe(s));
+  }
+</script>
+
+<style>
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    padding: 0 var(--pad);
+    pointer-events: none;
+    /* Ojo: no pongas aquí view-transition-name ni filter/opacity: rompen el efecto cristal */
+  }
+  .glass-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  /* ───── La barra ───── */
+  .bar-wrap {
+    position: relative;
+    pointer-events: auto;
+    max-width: var(--max);
+    margin: 14px auto 0;
+    transition: max-width 0.5s var(--ease);
+  }
+  .site-header.is-scrolled .bar-wrap,
+  .site-header[data-open] .bar-wrap {
+    max-width: 860px;
+  }
+  .bar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    transition:
+      padding 0.5s var(--ease),
+      background 0.4s,
+      border-color 0.4s,
+      box-shadow 0.4s;
+  }
+
+  /* El halo es más grande que la barra (sobresale 22 px por cada lado) y se desvanece
+     hacia fuera: así lo que está CERCA del menú ya se distorsiona un poco antes de pasar por debajo.
+     Para que el borde exterior se note más o menos, cambia los 22px (en inset y en el degradado). */
+  .halo {
+    position: absolute;
+    inset: -22px;
+    border-radius: 999px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+    backdrop-filter: blur(4px) saturate(170%) brightness(1.04);
+    -webkit-backdrop-filter: blur(4px) saturate(170%) brightness(1.04);
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent),
+      linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent),
+      linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+    mask-composite: intersect;
+  }
+  :global(.glass-svg) .halo {
+    backdrop-filter: url(#glass-distortion) blur(1.5px) saturate(170%) brightness(1.04);
+  }
+  .site-header.is-scrolled .halo,
+  .site-header[data-open] .halo {
+    opacity: 1;
+  }
+
+  /* Brillo del borde del cristal */
+  .bar::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      var(--glass-rim) 0%,
+      transparent 35%,
+      transparent 65%,
+      var(--glass-rim) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 0.4s;
+    pointer-events: none;
+  }
+  .site-header.is-scrolled .bar,
+  .site-header[data-open] .bar {
+    padding: 8px 10px 8px 24px;
+    background: var(--glass-tint);
+    border-color: var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 var(--glass-shine),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+      0 12px 40px rgba(0, 0, 0, 0.25);
+  }
+  .site-header.is-scrolled .bar::before,
+  .site-header[data-open] .bar::before {
+    opacity: 1;
+  }
+
+  .side {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .side--right {
+    justify-content: flex-end;
+  }
+  .brand {
+    font-weight: 800;
+    font-size: 24px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  /* ───── Enlaces con subrayado animado ───── */
+  .nav-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 44px;
+    opacity: 0.82;
+    transition:
+      opacity 0.2s,
+      color 0.2s,
+      transform 0.2s;
+  }
+  .nav-icon:hover {
+    opacity: 1;
+    color: var(--link);
+    transform: translateY(-2px);
+  }
+  .nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    opacity: 0.82;
+    transition:
+      opacity 0.2s,
+      color 0.2s;
+  }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 8px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.35s var(--ease);
+  }
+  .nav-link:hover,
+  .nav-link.is-active,
+  .nav-link[aria-current] {
+    opacity: 1;
+    color: var(--link);
+  }
+  .nav-link:hover::after,
+  .nav-link.is-active::after,
+  .nav-link[aria-current]::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  /* ───── Móvil ───── */
+  .mobile-actions {
+    display: none;
+    gap: 8px;
+  }
+  .burger-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .burger {
+    position: relative;
+    width: 18px;
+    height: 14px;
+  }
+  .burger span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform 0.4s var(--ease),
+      opacity 0.25s,
+      top 0.4s var(--ease);
+  }
+  .burger span:nth-child(1) {
+    top: 0;
+  }
+  .burger span:nth-child(2) {
+    top: 6px;
+  }
+  .burger span:nth-child(3) {
+    top: 12px;
+  }
+  /* La hamburguesa se convierte en X */
+  [aria-expanded='true'] .burger span:nth-child(1) {
+    top: 6px;
+    transform: rotate(45deg);
+  }
+  [aria-expanded='true'] .burger span:nth-child(2) {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  [aria-expanded='true'] .burger span:nth-child(3) {
+    top: 6px;
+    transform: rotate(-45deg);
+  }
+
+  /* El panel se despliega de arriba abajo */
+  .mobile-panel {
+    display: none;
+    pointer-events: auto;
+    max-width: 860px;
+    margin: 10px auto 0;
+    padding: 12px;
+    border-radius: 24px;
+    background: var(--surf);
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    flex-direction: column;
+    visibility: hidden;
+    clip-path: inset(0 0 100% 0 round 24px);
+    transform: translateY(-8px);
+    transition:
+      clip-path 0.5s var(--ease),
+      transform 0.5s var(--ease),
+      visibility 0s linear 0.5s;
+  }
+  [data-open] .mobile-panel {
+    visibility: visible;
+    clip-path: inset(0 0 0 0 round 24px);
+    transform: none;
+    transition:
+      clip-path 0.5s var(--ease),
+      transform 0.5s var(--ease),
+      visibility 0s;
+  }
+  .mobile-panel > * {
+    opacity: 0;
+    transform: translateY(-10px);
+    transition:
+      opacity 0.3s,
+      transform 0.4s var(--ease);
+  }
+  [data-open] .mobile-panel > * {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(var(--i) * 60ms + 120ms);
+  }
+  .mobile-panel > a {
+    display: flex;
+    align-items: center;
+    min-height: 54px;
+    padding: 0 14px;
+    border-radius: 14px;
+    font-size: 20px;
+    font-weight: 650;
+  }
+  .mobile-panel > a:hover,
+  .mobile-panel > a.is-active,
+  .mobile-panel > a[aria-current] {
+    background: var(--surf2);
+    color: var(--link);
+  }
+  .mobile-social {
+    display: flex;
+    gap: 12px;
+    padding: 6px 8px 2px;
+  }
+
+  @media (max-width: 820px) {
+    .side {
+      display: none;
+    }
+    .mobile-actions {
+      display: flex;
+    }
+    .mobile-panel {
+      display: flex;
+    }
+    .bar-wrap,
+    .site-header.is-scrolled .bar-wrap {
+      max-width: 860px;
+    }
+    .bar,
+    .site-header.is-scrolled .bar {
+      padding: 8px 8px 8px 20px;
+      background: var(--glass-tint);
+      border-color: var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 var(--glass-shine),
+        0 12px 40px rgba(0, 0, 0, 0.25);
+    }
+    .halo {
+      opacity: 1;
+    }
+    .bar::before {
+      opacity: 1;
+    }
+    .brand {
+      font-size: 20px;
+    }
+  }
+</style>
