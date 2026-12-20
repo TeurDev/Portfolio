@@ -229,6 +229,27 @@ registros del Worker verás "La llave de Spotify ha caducado". Para arreglarlo:
 1. `npm run spotify:token` otra vez.
 2. En Cloudflare cambia el secreto `SPOTIFY_REFRESH_TOKEN` por el nuevo. No hace falta tocar nada más.
 
+### El menú en el móvil
+Arriba del todo se ve la barra entera ("Teur DEV", el sol y la hamburguesa). Al bajar, "Teur DEV" y el sol se
+quedan arriba y solo te sigue la hamburguesa, como un botón redondo de cristal líquido a la derecha. Si la abres,
+vuelve la barra entera (con el sol) y se despliega el menú. Está en `Header.astro`, al final de los estilos
+("Al bajar: solo te sigue la hamburguesa").
+
+### El disco del menú (easter egg)
+En el ordenador, mientras estás escuchando algo, aparece un disco pequeño junto a "Sobre mí", del mismo color
+(y se resalta con él). Al pulsarlo, o arrastrarlo hacia abajo, la página baja y el disco vuela a la caja del
+footer: por el camino se convierte en el CD de verdad, y al llegar sale de la caja y se pone a girar. Si bajas
+tú hasta el footer, cae solo; si vuelves a subir, regresa al menú. En el móvil no aparece.
+
+En el menú el disco gira muy despacio. Hay dos versiones: **con el color de "Sobre mí"** (el mismo CD en tonos
+del menú) y **original** (el CD con su arcoíris). Mientras decides, en el footer hay un botón de prueba
+("Disco del menú: … · cambiar") que cambia entre las dos y recuerda la última. Cuando elijas:
+1. En `NowPlaying.astro`, pon `DISCO_POR_DEFECTO` a `'tintado'` o `'original'`.
+2. En `Footer.astro`, borra el botón (el bloque marcado con "PRUEBA").
+
+En el footer, el CD solo sale de la caja cuando suena; en pausa o si no suena nada, se queda dentro asomando un poco.
+Todo esto está en `NowPlaying.astro` (parte "El CD que viaja") y el hueco del menú en `Header.astro` (`data-cd-slot`).
+
 ### Cosas que conviene saber
 - **Es público**: cualquiera que entre verá lo que escuchas en ese momento. Para quitarlo, deja `worker: ''`.
 - **No quites el permiso** de la app en tu cuenta de Spotify (Ajustes → Apps), o el widget dejará de funcionar.

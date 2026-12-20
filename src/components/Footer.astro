@@ -1,6 +1,7 @@
 ---
 import { site } from '../data/site';
 import NowPlaying from './NowPlaying.astro';
+import { musica } from '../data/musica';
 const year = new Date().getFullYear();
 ---
 
@@ -20,31 +21,58 @@ const year = new Date().getFullYear();
 <style>
   .site-footer {
     border-top: 1px solid var(--line);
-    padding-block: 28px;
+    padding-block: 40px 32px;
     font-size: 14px;
     color: var(--muted);
   }
+  /* Todo centrado: arriba lo que suena en Spotify y debajo el nombre y los enlaces */
   .stack {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 22px;
+    align-items: center;
+    gap: 26px;
+    text-align: center;
   }
-  /* Todo a la izquierda para que el botón "Volver arriba" no tape nada */
   .inner {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px 32px;
+    justify-content: center;
+    gap: 10px 32px;
   }
   .links {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 20px;
+  }
+  /* Variante: la tarjeta ocupa todo el ancho */
+  .site-footer:global(.footer--ancho) .stack :global(.np) {
+    width: 100%;
   }
   .links a {
     color: var(--muted);
     font-weight: 500;
+  }
+  .disco-prueba {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px dashed var(--line);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      color 0.2s;
+  }
+  .disco-prueba[hidden] {
+    display: none;
+  }
+  .disco-prueba:hover {
+    border-color: var(--accent);
+    color: var(--text);
   }
   .links a:hover {
     color: var(--text);

@@ -12,9 +12,22 @@ import { musica } from '../data/musica';
 
 {musica.worker && (
   <div class="np" data-np data-endpoint={musica.worker} data-every={musica.cadaSegundos} data-status="off" hidden>
-    <a class="art" data-np-art target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-      <img data-np-img alt="" width="72" height="72" decoding="async" />
-    </a>
+    <!-- Caja de CD: la carátula va dentro como el librillo (el plástico solo la rodea, nunca la tapa)
+         y el CD sale por detrás. El disco gira; el reflejo arcoíris se queda quieto, como en la realidad. -->
+    <div class="deck" data-np-deck aria-hidden="true">
+      <span class="cd">
+        <span class="cd-spin"></span>
+        <span class="cd-shine"></span>
+        <!-- Versión mínima de un solo color: es la que se ve en el menú -->
+        <span class="cd-mono"></span>
+      </span>
+      <span class="case">
+        <span class="spine"></span>
+        <a class="art" data-np-art target="_blank" rel="noopener" tabindex="-1">
+          <img data-np-img alt="" width="72" height="72" decoding="async" />
+        </a>
+      </span>
+    </div>
     <div class="info">
       <div class="head">
         <span class="state">
@@ -50,6 +63,7 @@ import { musica } from '../data/musica';
     const $ = <T extends HTMLElement>(s: string) => caja.querySelector<T>(s)!;
     const img = $<HTMLImageElement>('[data-np-img]');
     const art = $<HTMLAnchorElement>('[data-np-art]');
+    const deck = $('[data-np-deck]');
     const titulo = $<HTMLAnchorElement>('[data-np-title]');
     const artistas = $('[data-np-artists]');
     const estado = $('[data-np-state]');
@@ -83,6 +97,53 @@ import { musica } from '../data/musica';
       return rel.format(Math.round(v), 'year');
     };
 
+    // El color se pone en la tarjeta y en los CD del menú y del vuelo
+    const ponerLabel = (v: string | null) => {
+      for (const el of [caja, ...document.querySelectorAll<HTMLElement>('[data-cd-slot], .cd-vuela')]) {
+        if (v) el.style.setProperty('--label', v);
+        else el.style.removeProperty('--label');
+      }
+    };
+
+    // Color principal de la carátula para la etiqueta del vinilo.
+    // Solo se lee el color (la carátula no se recorta ni se toca). Si el navegador no deja leerla, se queda el azul.
+    let colorDe = '';
+    const sacarColor = (src: string) => {
+      if (colorDe === src) return;
+      colorDe = src;
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = c.height = 24;
+          const ctx = c.getContext('2d', { willReadFrequently: true })!;
+          ctx.drawImage(im, 0, 0, 24, 24);
+          const px = ctx.getImageData(0, 0, 24, 24).data;
+          let r = 0, g = 0, b = 0, peso = 0;
+          for (let i = 0; i < px.length; i += 4) {
+            const R = px[i], G = px[i + 1], B = px[i + 2];
+            const max = Math.max(R, G, B), min = Math.min(R, G, B);
+            const sat = max ? (max - min) / max : 0;
+            const luz = max / 255;
+            // Cuentan más los píxeles con color (ni grises, ni casi negros, ni casi blancos)
+            const w = sat * sat * (luz > 0.15 && luz < 0.97 ? 1 : 0.05) + 0.002;
+            r += R * w; g += G * w; b += B * w; peso += w;
+          }
+          r /= peso; g /= peso; b /= peso;
+          // Un poco más vivo y nunca demasiado oscuro, para que se vea en el disco
+          const m = Math.max(r, g, b) || 1;
+          const k = Math.max(1, 150 / m);
+          const f = (v: number) => Math.round(Math.min(255, v * k));
+          ponerLabel(`rgb(${f(r)} ${f(g)} ${f(b)})`);
+        } catch {
+          ponerLabel(null);
+        }
+      };
+      im.onerror = () => ponerLabel(null);
+      im.src = src;
+    };
+
     let actual: Datos | null = null;
     let recibido = 0; // momento en que llegaron los datos, para mover la barra en directo
 
@@ -90,6 +151,7 @@ import { musica } from '../data/musica';
       const t = d.track;
       if (!t || !['playing', 'paused', 'recent'].includes(d.status)) {
         caja.hidden = true;
+        cdEstado();
         return;
       }
       const cambio = actual?.track?.url !== t.url || actual?.status !== d.status;
@@ -104,9 +166,10 @@ import { musica } from '../data/musica';
       }
       if (t.image && t.image.startsWith('https://')) {
         if (img.src !== t.image) img.src = t.image;
-        art.hidden = false;
+        sacarColor(t.image);
+        deck.hidden = false;
       } else {
-        art.hidden = true; // Spotify permite no enseñar carátula si no hay
+        deck.hidden = true; // Spotify permite no enseñar carátula si no hay
       }
 
       titulo.textContent = t.title;
@@ -143,6 +206,7 @@ import { musica } from '../data/musica';
         void caja.offsetWidth;
         caja.classList.add('is-swap');
       }
+      cdEstado();
     };
 
     const moverBarra = () => {
@@ -173,6 +237,295 @@ import { musica } from '../data/musica';
       }
     };
 
+    // ───── El CD que viaja entre el menú y el footer ─────
+    // Mientras suena algo, el CD espera quieto en el menú. Al pulsarlo (o arrastrarlo hacia abajo)
+    // la página baja y el CD vuela a su caja, donde empieza a girar. Si bajas tú hasta el footer,
+    // cae solo; si vuelves a subir, regresa al menú. Si no suena nada, no aparece arriba.
+    const cdAbajo = $('.cd');
+    const huecos = [...document.querySelectorAll<HTMLButtonElement>('[data-cd-slot]')];
+    const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+    let donde: 'arriba' | 'abajo' = 'abajo';
+    let viajando = false;
+    let footerVisible = false;
+    let pendiente: { desde: DOMRect; el: HTMLElement } | null = null;
+
+    // Cómo se ve el disco del menú: "tintado" (el CD en el color de "Sobre mí") u "original".
+    // PRUEBA: el botón del footer cambia entre los dos. Cuando elijas uno, pon aquí el que quieras
+    // (y borra el botón de Footer.astro).
+    const DISCO_POR_DEFECTO = 'original';
+    const modoDisco = (): 'tintado' | 'original' => {
+      try {
+        const m = localStorage.getItem('disco-menu');
+        if (m === 'tintado' || m === 'original') return m;
+      } catch {}
+      return DISCO_POR_DEFECTO;
+    };
+
+    // Copia del CD del footer (mismo dibujo) para el menú y para el vuelo
+    const copiaCd = () => {
+      const c = cdAbajo.cloneNode(true) as HTMLElement;
+      if (modoDisco() === 'tintado') c.classList.add('is-mono');
+      c.removeAttribute('style');
+      c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;transform:none;transition:none;opacity:1';
+      const label = caja.style.getPropertyValue('--label');
+      if (label) c.style.setProperty('--label', label);
+      return c;
+    };
+    huecos.forEach((h) => h.append(copiaCd()));
+
+    const sonando = () => !caja.hidden && !deck.hidden && caja.dataset.status === 'playing';
+    // El hueco del menú que se ve ahora (el de ordenador o el del móvil)
+    const hueco = () => huecos.find((h) => h.parentElement!.getClientRects().length > 0);
+    // Botón de prueba del footer: cambia el disco del menú entre tintado y original
+    const botonDisco = document.querySelector<HTMLButtonElement>('[data-disco-toggle]');
+    const etiquetaDisco = botonDisco?.querySelector('[data-disco-label]');
+    const pintarModo = () => {
+      const m = modoDisco();
+      huecos.forEach((h) => h.querySelector('.cd')?.classList.toggle('is-mono', m === 'tintado'));
+      if (etiquetaDisco) etiquetaDisco.textContent = m === 'tintado' ? 'con el color de "Sobre mí"' : 'original';
+    };
+    if (botonDisco && huecos.length) {
+      // Solo tiene sentido donde se ve el disco del menú (en el ordenador)
+      const verBoton = () => (botonDisco.hidden = !hueco());
+      verBoton();
+      addEventListener('resize', verBoton);
+      pintarModo();
+      botonDisco.addEventListener('click', () => {
+        try {
+          localStorage.setItem('disco-menu', modoDisco() === 'tintado' ? 'original' : 'tintado');
+        } catch {}
+        pintarModo();
+        // Para verlo al momento: sube a ver el menú si el disco está arriba
+        if (donde === 'abajo' && sonando()) botonDisco.animate([{ scale: 1 }, { scale: 0.94 }, { scale: 1 }], { duration: 250 });
+      });
+    }
+
+    const verArriba = (si: boolean, entrar = false) =>
+      huecos.forEach((h) => {
+        const estaba = !h.hidden;
+        h.hidden = !si;
+        h.classList.remove('is-empty');
+        if (si && entrar && !estaba) {
+          h.classList.remove('is-in');
+          void h.offsetWidth;
+          h.classList.add('is-in');
+        }
+      });
+    const ponerDonde = (d: 'arriba' | 'abajo', entrar = false) => {
+      donde = d;
+      caja.dataset.cd = d;
+      verArriba(d === 'arriba', entrar);
+    };
+
+    // Espera a que la página deje de moverse
+    const quieta = () =>
+      new Promise<void>((ok) => {
+        let y = scrollY;
+        let iguales = 0;
+        const inicio = performance.now();
+        const mirar = () => {
+          iguales = scrollY === y ? iguales + 1 : 0;
+          y = scrollY;
+          if (iguales >= 6 || performance.now() - inicio > 2500) ok();
+          else requestAnimationFrame(mirar);
+        };
+        requestAnimationFrame(mirar);
+      });
+
+    // Vuela un CD de un sitio a otro de la pantalla, girando y con un pequeño arco
+    const volar = (desde: DOMRect, hasta: DOMRect, el?: HTMLElement) =>
+      new Promise<void>((ok) => {
+        const f = el ?? copiaCd();
+        f.classList.add('cd-vuela');
+        f.style.cssText += `;position:fixed;inset:auto;left:${desde.left}px;top:${desde.top}px;width:${desde.width}px;height:${desde.height}px;transform:none;transform-origin:0 0;z-index:60;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))`;
+        if (!f.isConnected) document.body.append(f);
+        const dx = hasta.left - desde.left;
+        const dy = hasta.top - desde.top;
+        const s = hasta.width / desde.width;
+        const lado = Math.sign(dx || 1) * Math.min(140, Math.abs(dy) * 0.18 + 30);
+        const medio = Math.max(s, 1) * 1.18;
+        const dist = Math.hypot(dx, dy);
+        const duracion = Math.min(1150, 520 + dist * 0.45);
+        const vuelo = f.animate(
+          [
+            { transform: 'translate(0, 0) scale(1)' },
+            { transform: `translate(${dx * 0.4 + lado}px, ${dy * 0.42}px) scale(${medio})`, offset: 0.45 },
+            { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
+          ],
+          { duration: duracion, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards' },
+        );
+        f.querySelector<HTMLElement>('.cd-spin')?.animate(
+          [{ transform: 'rotate(0deg)' }, { transform: `rotate(${dy > 0 ? 900 : -720}deg)` }],
+          { duration: duracion, easing: 'cubic-bezier(.25,.6,.3,1)' },
+        );
+        // Si el disco del menú es el tintado, por el camino se convierte en el CD de colores (y al subir, al revés)
+        if (f.classList.contains('is-mono')) {
+          const mono = hueco() ? getComputedStyle(hueco()!).getPropertyValue('--mono').trim() : '';
+          if (mono) f.style.setProperty('--mono', mono);
+          f.style.filter = 'none';
+          const fundido = { duration: duracion * 0.7, delay: duracion * (dy > 0 ? 0.25 : 0.05), easing: 'ease-in-out', fill: 'forwards' as const };
+          f.querySelector<HTMLElement>('.cd-mono')?.animate([{ opacity: dy > 0 ? 1 : 0 }, { opacity: dy > 0 ? 0 : 1 }], fundido);
+          f.querySelectorAll<HTMLElement>('.cd-spin, .cd-shine').forEach((capa) =>
+            capa.animate([{ opacity: dy > 0 ? 0 : 1 }, { opacity: dy > 0 ? 1 : 0 }], fundido),
+          );
+          f.querySelector<HTMLElement>('.cd-mono')?.animate(
+            [{ transform: 'rotate(0deg)' }, { transform: `rotate(${dy > 0 ? 900 : -720}deg)` }],
+            { duration: duracion, easing: 'cubic-bezier(.25,.6,.3,1)', pseudoElement: '::before' },
+          );
+        }
+        vuelo.onfinish = () => {
+          f.remove();
+          ok();
+        };
+      });
+
+    const aterrizarAbajo = () => {
+      ponerDonde('abajo');
+      caja.classList.remove('is-landed');
+      void caja.offsetWidth;
+      caja.classList.add('is-landed');
+    };
+
+    const bajar = async () => {
+      if (viajando || donde !== 'arriba') return;
+      viajando = true;
+      await quieta();
+      const p = pendiente;
+      pendiente = null;
+      if (!sonando()) {
+        p?.el.remove();
+        viajando = false;
+        return cdEstado();
+      }
+      const h = hueco();
+      const desde = p?.desde ?? h?.getBoundingClientRect();
+      if (!desde || sinMovimiento.matches) {
+        p?.el.remove();
+        aterrizarAbajo();
+      } else {
+        huecos.forEach((x) => x.classList.add('is-empty'));
+        await volar(desde, cdAbajo.getBoundingClientRect(), p?.el);
+        aterrizarAbajo();
+      }
+      viajando = false;
+      revisar();
+    };
+
+    const subir = async () => {
+      if (viajando || donde !== 'abajo') return;
+      viajando = true;
+      const desde = cdAbajo.getBoundingClientRect();
+      huecos.forEach((x) => {
+        x.hidden = false;
+        x.classList.add('is-empty');
+      });
+      const h = hueco();
+      caja.dataset.cd = 'arriba';
+      if (h && !sinMovimiento.matches) await volar(desde, h.getBoundingClientRect());
+      ponerDonde('arriba');
+      viajando = false;
+      revisar();
+    };
+
+    // Comprueba que el CD está donde le toca
+    const revisar = () => {
+      if (viajando || !sonando()) return;
+      if (!hueco()) {
+        if (donde === 'arriba') ponerDonde('abajo');
+        return;
+      }
+      if (footerVisible && donde === 'arriba') bajar();
+      else if (!footerVisible && donde === 'abajo' && !enPantalla) subir();
+    };
+
+    // Se llama cada vez que llegan datos nuevos
+    function cdEstado() {
+      if (viajando) return;
+      // Sin hueco visible en el menú (en el móvil no hay), el CD se queda siempre abajo
+      if (!sonando() || !hueco()) return ponerDonde('abajo');
+      if (!caja.dataset.cd || (donde === 'abajo' && !enPantalla && !huecos.some((h) => !h.hidden))) {
+        ponerDonde(enPantalla ? 'abajo' : 'arriba', true);
+      }
+    }
+
+    let enPantalla = false;
+    // Al cambiar el tamaño de la ventana (de ordenador a móvil o al revés) se recoloca
+    addEventListener('resize', () => {
+      if (!viajando) {
+        cdEstado();
+        revisar();
+      }
+    });
+    new IntersectionObserver(
+      ([e]) => {
+        footerVisible = e.intersectionRatio >= 0.5;
+        enPantalla = e.isIntersecting;
+        revisar();
+      },
+      { threshold: [0, 0.5] },
+    ).observe(caja);
+
+    // Pulsar o arrastrar el CD del menú
+    let arrastre: { x0: number; y0: number; desde: DOMRect; el?: HTMLElement; hueco: HTMLElement } | null = null;
+    let sinClic = false;
+    const enviar = (p?: { desde: DOMRect; el: HTMLElement }) => {
+      if (p) pendiente = p;
+      caja.scrollIntoView({ behavior: sinMovimiento.matches ? 'auto' : 'smooth', block: 'center' });
+      bajar();
+    };
+    huecos.forEach((h) => {
+      h.addEventListener('pointerdown', (e) => {
+        if (viajando || e.button !== 0) return;
+        h.setPointerCapture(e.pointerId);
+        arrastre = { x0: e.clientX, y0: e.clientY, desde: h.getBoundingClientRect(), hueco: h };
+      });
+      h.addEventListener('pointermove', (e) => {
+        if (!arrastre || arrastre.hueco !== h) return;
+        const dx = e.clientX - arrastre.x0;
+        const dy = e.clientY - arrastre.y0;
+        if (!arrastre.el) {
+          if (Math.hypot(dx, dy) < 6) return;
+          const f = copiaCd();
+          f.classList.add('cd-vuela');
+          const r = arrastre.desde;
+          f.style.cssText += `;position:fixed;inset:auto;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:60;pointer-events:none;filter:drop-shadow(0 12px 18px rgba(0,0,0,.45))`;
+          document.body.append(f);
+          arrastre.el = f;
+          h.classList.add('is-empty');
+        }
+        arrastre.el.style.transform = `translate(${dx}px, ${dy}px) scale(1.3)`;
+        arrastre.el.querySelector<HTMLElement>('.cd-spin')!.style.transform = `rotate(${(dx + dy) * 2}deg)`;
+      });
+      const soltar = (e: PointerEvent) => {
+        if (!arrastre || arrastre.hueco !== h) return;
+        const a = arrastre;
+        arrastre = null;
+        if (!a.el) return; // ha sido un clic normal
+        sinClic = true;
+        const r = a.el.getBoundingClientRect();
+        a.el.querySelector<HTMLElement>('.cd-spin')!.style.transform = '';
+        if (e.clientY - a.y0 > 40) {
+          enviar({ desde: r, el: a.el });
+        } else {
+          // No lo has lanzado hacia abajo: vuelve a su sitio
+          viajando = true;
+          volar(r, a.desde, a.el).then(() => {
+            h.classList.remove('is-empty');
+            viajando = false;
+          });
+        }
+      };
+      h.addEventListener('pointerup', soltar);
+      h.addEventListener('pointercancel', soltar);
+      h.addEventListener('click', () => {
+        if (sinClic) {
+          sinClic = false;
+          return;
+        }
+        if (!viajando) enviar();
+      });
+    });
+
     pedir();
     setInterval(pedir, cada);
     setInterval(moverBarra, 1000);
@@ -182,33 +535,53 @@ import { musica } from '../data/musica';
 
 <style>
   .np {
+    /* Color de la etiqueta del vinilo: sale de la carátula (si no se puede, el azul de la web) */
+    --label: var(--accent);
+    position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 14px;
-    width: min(100%, 460px);
-    padding: 12px 16px 12px 12px;
-    border-radius: 22px;
-    border: 1px solid var(--line);
-    background: var(--surf);
+    gap: 28px;
+    width: min(100%, 760px);
+    padding: 22px 30px 22px 24px;
+    border-radius: 26px;
+    border: 1px solid transparent;
+    /* Fondo con un reflejo suave del color del disco + borde con brillo en las esquinas */
+    background:
+      radial-gradient(120% 150% at 0% 50%, color-mix(in srgb, var(--label) 14%, transparent), transparent 62%) padding-box,
+      linear-gradient(var(--surf), var(--surf)) padding-box,
+      linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--label) 70%, transparent),
+          var(--line) 32%,
+          var(--line) 68%,
+          color-mix(in srgb, var(--accent) 55%, transparent)
+        )
+        border-box;
     color: var(--text);
-    transition:
-      border-color 0.4s,
-      box-shadow 0.4s;
+    text-align: left;
+    transition: box-shadow 0.4s;
   }
   .np[hidden] {
     display: none;
   }
   .np[data-status='playing'] {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-    box-shadow: 0 18px 44px -26px var(--glow);
+    box-shadow: 0 22px 50px -28px color-mix(in srgb, var(--label) 80%, transparent);
   }
   .np.is-in {
     animation: np-in 0.6s var(--ease);
   }
-  .np.is-swap .info,
-  .np.is-swap .art {
+  .np.is-swap .info {
     animation: np-swap 0.5s var(--ease);
+  }
+  /* Al cambiar de canción el CD entra en la caja y vuelve a salir */
+  .np.is-swap .cd {
+    animation: cd-swap 0.9s var(--ease);
+  }
+  @keyframes cd-swap {
+    40% {
+      transform: translateX(0);
+    }
   }
   @keyframes np-in {
     from {
@@ -223,17 +596,260 @@ import { musica } from '../data/musica';
     }
   }
 
-  /* Carátula: tal cual la da Spotify, esquinas de 4 px */
+  /* ───── Caja de CD + CD ───── */
+  .deck {
+    --art: 88px; /* tamaño de la carátula */
+    --pad: 6px; /* plástico alrededor */
+    --spine: 9px; /* bisagra de la caja */
+    --case-w: calc(var(--art) + var(--pad) * 2 + var(--spine));
+    --case-h: calc(var(--art) + var(--pad) * 2);
+    --cd: calc(var(--case-h) * 0.94);
+    --out: calc(var(--cd) * 0.08); /* cuánto asoma el CD */
+    position: relative;
+    width: calc(var(--case-w) + var(--cd) * 0.62);
+    height: var(--case-h);
+    flex: none;
+  }
+  .deck[hidden] {
+    display: none;
+  }
+  /* Solo sale de la caja cuando suena; en pausa o si no suena nada, se queda dentro asomando un poco */
+  [data-status='playing'] .deck {
+    --out: calc(var(--cd) * 0.6);
+  }
+
+  /* La caja: plástico translúcido que enmarca la carátula */
+  .case {
+    position: absolute;
+    z-index: 1;
+    inset: 0 auto 0 0;
+    width: var(--case-w);
+    display: flex;
+    align-items: center;
+    padding: var(--pad) var(--pad) var(--pad) 0;
+    border-radius: 6px;
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0.1) 75%, rgba(255, 255, 255, 0.02)),
+      color-mix(in srgb, var(--surf2) 55%, transparent);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+      8px 0 18px -8px rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(3px) saturate(140%);
+    -webkit-backdrop-filter: blur(3px) saturate(140%);
+  }
+  :global([data-theme='light']) .case {
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35) 40%, rgba(255, 255, 255, 0.6) 75%, rgba(255, 255, 255, 0.3)),
+      rgba(220, 228, 245, 0.45);
+    border-color: rgba(30, 50, 100, 0.18);
+    box-shadow:
+      inset 0 1px 0 #fff,
+      inset 0 -1px 0 rgba(0, 0, 0, 0.06),
+      8px 0 18px -10px rgba(20, 30, 70, 0.35);
+  }
+  /* Bisagra con sus estrías */
+  .spine {
+    align-self: stretch;
+    width: var(--spine);
+    margin: calc(var(--pad) * -1) 0;
+    border-radius: 6px 0 0 6px;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.28) 0 1px,
+      rgba(255, 255, 255, 0.06) 1px 4px
+    );
+    border-right: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  :global([data-theme='light']) .spine {
+    background: repeating-linear-gradient(to bottom, rgba(30, 50, 100, 0.16) 0 1px, rgba(255, 255, 255, 0.5) 1px 4px);
+    border-right-color: rgba(30, 50, 100, 0.14);
+  }
+
+  /* El CD, detrás de la caja */
+  .cd {
+    position: absolute;
+    z-index: 0;
+    top: calc((var(--case-h) - var(--cd)) / 2);
+    left: calc(var(--case-w) - var(--cd) - 2px);
+    width: var(--cd);
+    height: var(--cd);
+    border-radius: 50%;
+    transform: translateX(var(--out));
+    transition: transform 0.8s var(--ease);
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  }
+  /* Lo que gira: el plateado con sus variaciones, el aro de plástico y una marca */
+  .cd-spin {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background:
+      /* agujero */
+      radial-gradient(circle, transparent 0 11%, rgba(255, 255, 255, 0.55) 11.5% 12.5%, transparent 13%),
+      /* aro de plástico transparente */
+      radial-gradient(circle, transparent 0 13%, rgba(210, 225, 245, 0.35) 13.5% 22%, rgba(255, 255, 255, 0.7) 22.5% 23.5%, transparent 24%),
+      /* zona de datos: plata con variaciones */
+      conic-gradient(
+        from 10deg,
+        #c9ced8,
+        #eef1f6 12%,
+        #aab1bd 25%,
+        #e3e7ee 38%,
+        #b9bfca 52%,
+        #f4f6fa 66%,
+        #a6adb9 80%,
+        #dfe3ea 92%,
+        #c9ced8
+      );
+    -webkit-mask: radial-gradient(circle, transparent 0 11%, #000 11.5%);
+    mask: radial-gradient(circle, transparent 0 11%, #000 11.5%);
+  }
+  /* Marca impresa en el aro de plástico, para que se note que gira */
+  .cd-spin::before {
+    content: '';
+    position: absolute;
+    inset: 27%;
+    border-radius: 50%;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0 290deg,
+      color-mix(in srgb, var(--label) 85%, #fff) 290deg 335deg,
+      transparent 335deg
+    );
+    -webkit-mask: radial-gradient(circle, transparent 0 58%, #000 60% 94%, transparent 96%);
+    mask: radial-gradient(circle, transparent 0 58%, #000 60% 94%, transparent 96%);
+  }
+  .cd-spin::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+      inset 0 0 0 2px rgba(0, 0, 0, 0.12);
+  }
+  /* Reflejo arcoíris: NO gira */
+  .cd-shine {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    background:
+      linear-gradient(120deg, transparent 38%, rgba(255, 255, 255, 0.75) 48%, transparent 58%),
+      conic-gradient(
+        from 200deg,
+        rgba(255, 80, 120, 0.55),
+        rgba(255, 190, 60, 0.5),
+        rgba(120, 230, 120, 0.45),
+        rgba(60, 200, 255, 0.55),
+        color-mix(in srgb, var(--label) 70%, transparent),
+        rgba(170, 90, 255, 0.5),
+        rgba(255, 80, 120, 0.55)
+      );
+    mix-blend-mode: overlay;
+    -webkit-mask: radial-gradient(circle, transparent 0 24%, #000 25% 97%, transparent 98%);
+    mask: radial-gradient(circle, transparent 0 24%, #000 25% 97%, transparent 98%);
+  }
+  /* Disco mínimo de un solo color (el del menú). Al bajar se funde con el CD de verdad */
+  /* El mismo CD, pero en tonos del color de "Sobre mí" (el del menú). Lo que gira va en ::before;
+     la raya de brillo, en ::after, se queda quieta como en el CD de verdad */
+  .cd-mono {
+    --m: var(--mono, var(--text));
+    --k: var(--bg);
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cd-mono::before,
+  .cd-mono::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+  }
+  .cd-mono::before {
+    background:
+      /* borde del agujero */
+      radial-gradient(circle, transparent 0 11%, color-mix(in srgb, var(--m) 90%, transparent) 11.5% 12.5%, transparent 13%),
+      /* aro de plástico */
+      radial-gradient(
+        circle,
+        transparent 0 13%,
+        color-mix(in srgb, var(--m) 30%, transparent) 13.5% 22%,
+        color-mix(in srgb, var(--m) 85%, transparent) 22.5% 23.5%,
+        transparent 24%
+      ),
+      /* zona de datos, con las mismas variaciones que el CD pero en el color del menú */
+      conic-gradient(
+        from 10deg,
+        color-mix(in srgb, var(--m) 72%, var(--k)),
+        color-mix(in srgb, var(--m) 96%, var(--k)) 12%,
+        color-mix(in srgb, var(--m) 56%, var(--k)) 25%,
+        color-mix(in srgb, var(--m) 88%, var(--k)) 38%,
+        color-mix(in srgb, var(--m) 64%, var(--k)) 52%,
+        var(--m) 66%,
+        color-mix(in srgb, var(--m) 52%, var(--k)) 80%,
+        color-mix(in srgb, var(--m) 84%, var(--k)) 92%,
+        color-mix(in srgb, var(--m) 72%, var(--k))
+      );
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m) 70%, transparent);
+    -webkit-mask: radial-gradient(circle, transparent 0 11%, #000 11.5%);
+    mask: radial-gradient(circle, transparent 0 11%, #000 11.5%);
+  }
+  .cd-mono::after {
+    background: linear-gradient(120deg, transparent 38%, color-mix(in srgb, var(--m) 55%, #fff) 48%, transparent 58%);
+    opacity: 0.6;
+    -webkit-mask: radial-gradient(circle, transparent 0 24%, #000 25% 97%, transparent 98%);
+    mask: radial-gradient(circle, transparent 0 24%, #000 25% 97%, transparent 98%);
+  }
+  .cd:global(.is-mono) .cd-mono {
+    opacity: 1;
+  }
+  /* En el menú solo se ve el disco de un color: el CD de verdad queda oculto debajo */
+  .cd:global(.is-mono) .cd-spin,
+  .cd:global(.is-mono) .cd-shine {
+    opacity: 0;
+  }
+  .cd:global(.is-mono) {
+    filter: none;
+  }
+
+  /* Mientras el CD está arriba, en el menú, su sitio en la caja se queda vacío */
+  .np[data-cd='arriba'] .cd {
+    opacity: 0;
+  }
+  /* Al aterrizar, un pequeño rebote */
+  .np.is-landed .cd {
+    animation: cd-aterriza 0.5s var(--ease);
+  }
+  @keyframes cd-aterriza {
+    from {
+      scale: 1.12;
+    }
+  }
+  [data-status='playing'] .cd-spin {
+    animation: spin 1.6s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Carátula: tal cual la da Spotify, esquinas de 4 px. Dentro de la caja, sin nada encima */
   .art {
+    position: relative;
     display: block;
-    width: 72px;
-    height: 72px;
+    flex: none;
+    width: var(--art);
+    height: var(--art);
     border-radius: 4px;
     overflow: hidden;
     background: var(--surf2);
-  }
-  .art[hidden] {
-    display: none;
   }
   .art img {
     display: block;
@@ -332,7 +948,7 @@ import { musica } from '../data/musica';
   }
 
   .title {
-    font-size: 17px;
+    font-size: 19px;
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
@@ -399,18 +1015,40 @@ import { musica } from '../data/musica';
     font-variant-numeric: tabular-nums;
   }
 
+  @media (max-width: 600px) {
+    .np {
+      gap: 16px;
+      padding: 16px 18px 16px 16px;
+    }
+    .deck {
+      --art: 68px;
+    }
+  }
   @media (max-width: 420px) {
     .spotify-text {
       display: none;
     }
-    .art {
-      width: 64px;
-      height: 64px;
+    .deck {
+      --art: 60px;
+      --pad: 5px;
+      --spine: 7px;
+    }
+    .np {
+      gap: 14px;
+    }
+    .deck {
+      width: calc(var(--case-w) + var(--cd) * 0.5);
+    }
+    [data-status='playing'] .deck {
+      --out: calc(var(--cd) * 0.48);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-status='playing'] .eq i {
+    [data-status='playing'] .eq i,
+    [data-status='playing'] .cd-spin {
       animation: none;
+    }
+    [data-status='playing'] .eq i {
       transform: scaleY(0.7);
     }
   }
