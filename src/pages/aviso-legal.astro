@@ -1,0 +1,39 @@
+---
+// Aviso legal. Texto básico para una web personal sin actividad económica.
+// Si algún día cobras por encargos a través de esta web, revisa este texto.
+import LegalLayout from '../layouts/LegalLayout.astro';
+import { site } from '../data/site';
+import { url } from '../utils/url';
+---
+
+<LegalLayout title="Aviso legal" description="Quién está detrás de esta web y las condiciones para usarla." actualizado="diciembre de 2026">
+  <h2>Quién soy</h2>
+  <p>
+    Esta web es el portfolio personal de <strong>{site.nombre}</strong> ({site.marca}). Puedes escribirme a
+    <a href={`mailto:${site.email}`}>{site.email}</a>.
+  </p>
+
+  <h2>Para qué sirve esta web</h2>
+  <p>
+    Sirve para enseñar mis proyectos y mi currículum. No vendo nada ni muestro publicidad.
+  </p>
+
+  <h2>Contenido</h2>
+  <p>
+    Los textos, las imágenes y el diseño de esta web son míos, salvo que se indique otra cosa. Si quieres usar
+    algo, pregúntame antes. Los logos de tecnologías y servicios (por ejemplo, Spotify o GitHub) pertenecen a sus
+    dueños y solo se usan para identificarlos.
+  </p>
+
+  <h2>Enlaces a otras webs</h2>
+  <p>
+    Hay enlaces a otras páginas, como GitHub, LinkedIn o Spotify. No controlo lo que publican, así que no me hago
+    responsable de su contenido.
+  </p>
+
+  <h2>Alojamiento</h2>
+  <p>Esta web está alojada en GitHub Pages, un servicio de GitHub, Inc.</p>
+
+  <h2>Privacidad</h2>
+  <p>Lo que pasa con tus datos al visitar la web está en la <a href={url('privacidad/')}>política de privacidad</a>.</p>
+</LegalLayout>

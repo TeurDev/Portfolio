@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#5B8DFF"/><path d="M18 20h28v7H35.5v21h-7V27H18z" fill="#070B16"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Teur DEV_: la T y el cursor. Sin JavaScript se adapta al modo claro/oscuro del sistema;
+       con JavaScript (BaseLayout.astro) sigue el tema de la web y el cursor parpadea. -->
+  <style>
+    .fondo { fill: #0b1530 } .letra { fill: #ffffff } .cursor { fill: #5b8dff }
+    @media (prefers-color-scheme: dark) { .fondo { fill: #e7ecf8 } .letra { fill: #070b16 } .cursor { fill: #2f5bea } }
+  </style>
+  <rect class="fondo" width="64" height="64" rx="14"/>
+  <rect class="letra" x="11" y="15" width="30" height="9" rx="2"/>
+  <rect class="letra" x="21.5" y="15" width="9" height="34" rx="2"/>
+  <rect class="cursor" x="37" y="42" width="17" height="7" rx="2.5"/>
+</svg>

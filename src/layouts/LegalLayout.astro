@@ -1,0 +1,69 @@
+---
+// Plantilla de las páginas de texto legal (aviso legal y privacidad).
+// Solo pone el título, la fecha y un estilo sencillo para leer.
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  actualizado: string;
+}
+const { title, description, actualizado } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="container legal">
+    <h1>{title}</h1>
+    <p class="fecha">Última actualización: {actualizado}</p>
+    <slot />
+  </article>
+</BaseLayout>
+
+<style>
+  .legal {
+    max-width: 720px;
+    padding-top: 150px;
+    padding-bottom: 104px;
+  }
+  h1 {
+    font-size: clamp(40px, 5.5vw, 60px);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    font-weight: 780;
+  }
+  .fecha {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .legal :global(h2) {
+    margin-top: 40px;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+  .legal :global(p),
+  .legal :global(ul) {
+    margin-top: 12px;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+  .legal :global(ul) {
+    padding-left: 1.2em;
+    list-style: disc;
+  }
+  .legal :global(li + li) {
+    margin-top: 6px;
+  }
+  .legal :global(strong) {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .legal :global(a) {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 3px;
+  }
+</style>

@@ -112,7 +112,7 @@ Todo el color está en `src/styles/global.css`, arriba del todo. Ahí tienes tam
 las paletas "Oliva y lima" e "Índigo y menta" por si quieres probarlas.
 
 ### Actualizar el CV
-Sustituye `public/cv/CV-JorgeENikolaichvili.pdf` por el nuevo **con el mismo nombre**.
+Sustituye `public/cv/Jorge-Eugenio-CV.pdf` por el nuevo **con el mismo nombre**.
 Así la tarjeta "Currículum" de Contacto sigue funcionando sin tocar nada más.
 
 ### Página 404
@@ -229,6 +229,12 @@ registros del Worker verás "La llave de Spotify ha caducado". Para arreglarlo:
 1. `npm run spotify:token` otra vez.
 2. En Cloudflare cambia el secreto `SPOTIFY_REFRESH_TOKEN` por el nuevo. No hace falta tocar nada más.
 
+### Si no se puede conectar con Spotify
+El widget no desaparece: enseña "Lo último que escuché". Usa la última canción que vio ese visitante y, si es su
+primera visita, una "foto" de lo último que escuchaste tomada al publicar la web. La publica GitHub desde fuera de
+España, así que los bloqueos del fútbol no le afectan (`src/utils/spotifyFoto.ts`). Si el Worker no responde en
+8 segundos, se deja de esperar.
+
 ### El menú en el móvil
 Arriba del todo se ve la barra entera ("Teur DEV", el sol y la hamburguesa). Al bajar, "Teur DEV" y el sol se
 quedan arriba y solo te sigue la hamburguesa, como un botón redondo de cristal líquido a la derecha. Si la abres,
@@ -257,6 +263,20 @@ Todo esto está en `NowPlaying.astro` (parte "El CD que viaja") y el hueco del m
   en el Worker con las direcciones permitidas separadas por comas.
 - Normas de Spotify que ya cumple el widget y que no conviene tocar: el logo de Spotify al lado, que la canción
   y los artistas enlacen a Spotify y que la carátula no se recorte ni se tape.
+
+## Logo y favicon (Teur DEV_)
+- El logo del menú es el texto de `site.marca` con un cursor azul que parpadea (`.cursor` en `Header.astro`).
+- El favicon es la T con el cursor. Con JavaScript, el cursor parpadea y los colores siguen el tema de la web
+  (script al final de `BaseLayout.astro`). Sin JavaScript se usa `public/favicon.svg`, que sigue el modo del sistema.
+  `public/favicon.ico` y `public/apple-touch-icon.png` son para navegadores antiguos y para el icono del iPhone.
+- Si el sistema tiene activado "reducir movimiento", el cursor no parpadea.
+
+## Tema e imagen para compartir
+- La web empieza en **modo claro**. Si un visitante cambia el tema, se recuerda su elección.
+  Para que empiece en oscuro, cambia `'light'` por `'dark'` en `src/layouts/BaseLayout.astro` (dos sitios).
+- La imagen que sale al compartir el enlace (LinkedIn, WhatsApp, X…) es `public/og.png` (1200×630).
+  Si la cambias, mantén ese tamaño y ese nombre. LinkedIn guarda la imagen un tiempo: si no ves la nueva,
+  pasa tu enlace por https://www.linkedin.com/post-inspector/ para que la vuelva a leer.
 
 ## 9. Estructura
 

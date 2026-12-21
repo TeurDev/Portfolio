@@ -32,7 +32,7 @@ const enProyectos = Astro.url.pathname.startsWith(url('proyectos/'));
       <button class="nav-cd" type="button" data-cd-slot hidden aria-label="Estoy escuchando música: ir al reproductor" title="Estoy escuchando música"></button>
     </nav>
 
-    <a class="brand" href={url()}>{site.marca}</a>
+    <a class="brand" href={url()}>{site.marca}<span class="cursor" aria-hidden="true"></span></a>
 
     <nav class="side side--right" aria-label="Secciones">
       <a class="nav-link" href={url('proyectos/')} data-spy="proyectos" aria-current={enProyectos ? 'page' : undefined}>
@@ -272,6 +272,26 @@ const enProyectos = Astro.url.pathname.startsWith(url('proyectos/'));
     letter-spacing: -0.02em;
     white-space: nowrap;
   }
+  /* Logo "Teur DEV_": el guion es un cursor azul que parpadea */
+  .cursor {
+    display: inline-block;
+    width: 0.46em;
+    height: 0.13em;
+    margin-left: 0.06em;
+    border-radius: 2px;
+    background: var(--accent);
+    animation: cursor-parpadea 1.2s steps(1, end) infinite;
+  }
+  @keyframes cursor-parpadea {
+    50% {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      animation: none;
+    }
+  }
 
   /* ───── Enlaces con subrayado animado ───── */
   /* ───── Disco de Spotify en el menú ─────
@@ -332,8 +352,7 @@ const enProyectos = Astro.url.pathname.startsWith(url('proyectos/'));
     outline-offset: 4px;
   }
   /* En el menú el disco gira muy despacio (una vuelta cada 24 s) */
-  .nav-cd :global(.cd-spin),
-  .nav-cd :global(.cd-mono)::before {
+  .nav-cd :global(.cd-spin) {
     animation: cd-gira-lento 24s linear infinite;
   }
   @keyframes cd-gira-lento {
@@ -342,8 +361,7 @@ const enProyectos = Astro.url.pathname.startsWith(url('proyectos/'));
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .nav-cd :global(.cd-spin),
-    .nav-cd :global(.cd-mono)::before {
+    .nav-cd :global(.cd-spin) {
       animation: none;
     }
   }

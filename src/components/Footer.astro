@@ -2,6 +2,7 @@
 import { site } from '../data/site';
 import NowPlaying from './NowPlaying.astro';
 import { musica } from '../data/musica';
+import { url } from '../utils/url';
 const year = new Date().getFullYear();
 ---
 
@@ -9,10 +10,12 @@ const year = new Date().getFullYear();
   <div class="container stack">
   <NowPlaying />
   <div class="inner">
-    <span>© {year} {site.nombre}</span>
+    <span>© {year} {site.marca}</span>
     <span class="links">
       <a class="text-link" href={site.github}>GitHub</a>
       <a class="text-link" href={site.linkedin}>LinkedIn</a>
+      <a class="text-link" href={url('aviso-legal/')}>Aviso legal</a>
+      <a class="text-link" href={url('privacidad/')}>Privacidad</a>
     </span>
   </div>
   </div>

@@ -15,28 +15,43 @@ interface Props {
 const { title, description = site.descripcion } = Astro.props;
 const fullTitle = title ? `${title} | ${site.marca}` : `${site.nombre} | ${site.marca}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(url('og.png'), Astro.site).href;
 ---
 
 <!doctype html>
-<html lang="es" data-theme="dark">
+<html lang="es" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="icon" href={url('favicon.ico')} sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    <link rel="apple-touch-icon" href={url('apple-touch-icon.png')} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
+    <!-- Imagen que sale al compartir el enlace (LinkedIn, WhatsApp, X...). Está en public/og.png -->
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${site.nombre} · ${site.marca}`} />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content={site.marca} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
 
-    <!-- Se ejecuta antes de pintar la página para que no parpadee el tema -->
+    <!-- Se ejecuta antes de pintar la página para que no parpadee el tema.
+         Empieza en claro; si el visitante cambió el tema, se recuerda su elección. -->
     <script is:inline>
       (function () {
-        var t = 'dark';
+        var t = 'light';
         try {
-          t = localStorage.getItem('theme') || 'dark';
+          t = localStorage.getItem('theme') || 'light';
         } catch (e) {}
         document.documentElement.dataset.theme = t;
         document.documentElement.classList.add('js');
@@ -89,6 +104,43 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           }, 2000);
         });
       });
+    </script>
+    <script>
+      // Favicon "Teur DEV_": el cursor parpadea y los colores siguen el tema de la web.
+      // (Los navegadores no animan el favicon por sí solos, así que se cambia cada 600 ms.)
+      const enlace = document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/svg+xml"]');
+      if (enlace) {
+        const icono = (oscuro: boolean, cursor: boolean) => {
+          const [fondo, letra, azul] = oscuro ? ['#e7ecf8', '#070b16', '#2f5bea'] : ['#0b1530', '#ffffff', '#5b8dff'];
+          const svg =
+            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
+            `<rect width="64" height="64" rx="14" fill="${fondo}"/>` +
+            `<rect x="11" y="15" width="30" height="9" rx="2" fill="${letra}"/>` +
+            `<rect x="21.5" y="15" width="9" height="34" rx="2" fill="${letra}"/>` +
+            (cursor ? `<rect x="37" y="42" width="17" height="7" rx="2.5" fill="${azul}"/>` : '') +
+            `</svg>`;
+          return 'data:image/svg+xml,' + encodeURIComponent(svg);
+        };
+        let visible = true;
+        const pintar = () => {
+          enlace.href = icono(document.documentElement.dataset.theme === 'dark', visible);
+        };
+        new MutationObserver(pintar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+        let reloj = 0;
+        const arrancar = () => {
+          clearInterval(reloj);
+          visible = true;
+          pintar();
+          if (!quieto.matches)
+            reloj = window.setInterval(() => {
+              visible = !visible;
+              pintar();
+            }, 600);
+        };
+        arrancar();
+        quieto.addEventListener('change', arrancar);
+      }
     </script>
   </body>
 </html>
