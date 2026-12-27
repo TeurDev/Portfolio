@@ -3,9 +3,10 @@ titulo: Retro Z-MD
 resumen: Un juego de zombies por turnos que se juega en la consola.
 tipo: Juego
 tecnologias: [cpp]
-destacado: true
-orden: 2
+destacado: false
+orden: 5
 logo: img/proyectos/retro-z-md.png
+arte: retro # portada animada
 fondoLogo: '#1E240C'
 enlaces:
   - texto: Descargar para Windows

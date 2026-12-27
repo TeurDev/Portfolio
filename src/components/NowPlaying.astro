@@ -28,7 +28,7 @@ const foto = await fotoSpotify();
       </span>
       <span class="case">
         <span class="spine"></span>
-        <!-- Al pulsar la carátula el CD se mueve: un saltito si suena, o sale un poco y vuelve si no -->
+        <!-- Al pulsar la carátula el CD da un saltito (si está parado, antes sale de la caja). Con el ratón encima, asoma -->
         <span class="art" data-np-art>
           <img data-np-img alt="" width="72" height="72" decoding="async" />
         </span>
@@ -69,7 +69,7 @@ const foto = await fotoSpotify();
     const $ = <T extends HTMLElement>(s: string) => caja.querySelector<T>(s)!;
     const img = $<HTMLImageElement>('[data-np-img]');
     const art = $('[data-np-art]');
-    // Pulsar la carátula: si suena, el CD da un saltito; si no, sale un poco de la caja y vuelve a entrar
+    // Pulsar la carátula: si suena, el CD da un saltito; si no, sale de la caja, da el saltito y vuelve a entrar
     art.addEventListener('click', () => {
       if (caja.dataset.cd === 'arriba') return; // el CD está en el menú
       const clase = caja.dataset.status === 'playing' ? 'is-hop' : 'is-peek';
@@ -875,18 +875,36 @@ const foto = await fotoSpotify();
       transform: translateX(var(--out)) translateY(-2px);
     }
   }
-  /* Al pulsarla sin sonar: el CD sale bastante (menos que cuando suena) y vuelve a entrar */
+  /* Sin sonar, con el ratón encima: el CD asoma un poco más */
+  @media (hover: hover) {
+    .np:not([data-status='playing']) .deck:hover {
+      --out: calc(var(--cd) * 0.24);
+    }
+  }
+  /* Al pulsarla sin sonar: el CD sale más, da el mismo saltito que cuando suena y vuelve */
   .np.is-peek .cd {
-    animation: cd-asoma 1.5s var(--ease);
+    animation: cd-asoma 1.5s linear;
   }
   @keyframes cd-asoma {
     0%,
     100% {
       transform: translateX(var(--out));
+      animation-timing-function: var(--ease);
     }
-    30%,
-    62% {
-      transform: translateX(calc(var(--cd) * 0.42));
+    28%,
+    68% {
+      transform: translateX(calc(var(--cd) * 0.48)) translateY(0);
+      animation-timing-function: var(--ease);
+    }
+    41% {
+      transform: translateX(calc(var(--cd) * 0.48)) translateY(-7px) scale(1.03);
+      animation-timing-function: ease-in;
+    }
+    52% {
+      transform: translateX(calc(var(--cd) * 0.48)) translateY(1px);
+    }
+    58% {
+      transform: translateX(calc(var(--cd) * 0.48)) translateY(-2px);
     }
   }
   @keyframes spin {

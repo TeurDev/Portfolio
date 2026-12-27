@@ -17,6 +17,7 @@ export type Tecnologia = {
 export const tecnologias = {
   cpp: { nombre: 'C / C++', icono: 'cplusplus.svg' },
   java: { nombre: 'Java', icono: 'java.svg' },
+  javascript: { nombre: 'JavaScript', icono: 'javascript.svg' },
   typescript: { nombre: 'TypeScript', icono: 'typescript.svg' },
 
   reactnative: { nombre: 'React Native', icono: 'react.svg' },
@@ -25,6 +26,9 @@ export const tecnologias = {
 
   html: { nombre: 'HTML', icono: 'html5.svg' },
   css: { nombre: 'CSS', icono: 'css3.svg' },
+  react: { nombre: 'React', icono: 'react.svg' },
+  vite: { nombre: 'Vite', icono: 'vite.svg' },
+  chrome: { nombre: 'Extensiones de Chrome', icono: 'chrome.svg' },
   tailwind: { nombre: 'Tailwind CSS', icono: 'tailwindcss.svg' },
   astro: { nombre: 'Astro', icono: 'astro.svg', iconoOscuro: 'astro-blanco.svg' },
   mkdocs: { nombre: 'MkDocs', icono: 'materialformkdocs.svg' },
@@ -42,9 +46,9 @@ export const idsTecnologias = Object.keys(tecnologias) as [IdTecnologia, ...IdTe
 
 // Columnas de la sección "Lo que sé" (en este orden).
 export const categorias: { nombre: string; tecnologias: IdTecnologia[] }[] = [
-  { nombre: 'Lenguajes', tecnologias: ['cpp', 'java', 'typescript'] },
+  { nombre: 'Lenguajes', tecnologias: ['cpp', 'java', 'javascript', 'typescript'] },
   { nombre: 'Apps móviles', tecnologias: ['reactnative', 'expo', 'androidstudio'] },
-  { nombre: 'Web', tecnologias: ['html', 'css', 'tailwind', 'astro', 'mkdocs'] },
+  { nombre: 'Web', tecnologias: ['html', 'css', 'react', 'tailwind', 'astro', 'vite', 'chrome', 'mkdocs'] },
   { nombre: 'Servidor y datos', tecnologias: ['node', 'mongodb', 'mysql'] },
   { nombre: 'Hardware', tecnologias: ['esp32'] },
 ];

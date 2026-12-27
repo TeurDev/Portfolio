@@ -15,7 +15,7 @@ const principales: IdTecnologia[] = ['cpp', 'java', 'typescript', 'reactnative',
 
 // Las que no quieres en las columnas principales: en ordenador van al desplegable de abajo.
 // Si la dejas vacía ([]), el desplegable desaparece.
-const otras: IdTecnologia[] = ['androidstudio', 'mkdocs', 'mysql'];
+const otras: IdTecnologia[] = ['androidstudio', 'vite', 'chrome', 'mkdocs', 'mysql'];
 
 const columnas = categorias
   .map((cat) => ({ ...cat, tecnologias: cat.tecnologias.filter((id) => !otras.includes(id)) }))

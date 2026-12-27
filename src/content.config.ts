@@ -18,6 +18,8 @@ const proyectos = defineCollection({
     destacado: z.boolean().default(false), // true = sale en el inicio
     orden: z.number().default(99), // menor número = sale antes
     logo: z.string(), // ruta dentro de /public
+    // Portada animada (src/components/PortadaProyecto.astro). Si la pones, sale en vez del logo y de la foto.
+    arte: z.enum(['doorsentinel', 'contador', 'jota', 'vaelthor', 'retro', 'wiki', 'portfolio']).optional(),
     portada: z.string().optional(), // foto opcional: si la pones, sale en las tarjetas en vez del logo
     fondoLogo: z.string().default('var(--surf2)'),
     filtroLogo: z.string().optional(), // p. ej. "brightness(.55)" para oscurecer un logo gris

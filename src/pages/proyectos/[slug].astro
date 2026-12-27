@@ -3,6 +3,7 @@
 // Las secciones solo aparecen si el proyecto tiene esos datos.
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PortadaProyecto from '../../components/PortadaProyecto.astro';
 import TechIcon from '../../components/TechIcon.astro';
 import Icon from '../../components/Icon.astro';
 import { tecnologias } from '../../data/tecnologias';
@@ -45,7 +46,9 @@ const ficha = [
         </div>
       </div>
       <div class={`logo ${d.portada ? 'logo--photo' : ''}`} style={`background:${d.fondoLogo};--i:1`} data-reveal>
-        {d.portada ? (
+        {d.arte ? (
+          <PortadaProyecto arte={d.arte} alt={`Logotipo de ${d.titulo}`} />
+        ) : d.portada ? (
           <img src={url(d.portada)} alt={`Foto de ${d.titulo}`} />
         ) : (
           <img src={url(d.logo)} alt={`Logotipo de ${d.titulo}`} style={d.filtroLogo ? `filter:${d.filtroLogo}` : undefined} />
@@ -295,13 +298,14 @@ const ficha = [
   .logo {
     flex: 1 1 340px;
     max-width: 440px;
+    position: relative;
     aspect-ratio: 1;
     border-radius: 32px;
     border: 1px solid var(--line);
     display: grid;
     place-items: center;
   }
-  .logo img {
+  .logo > img {
     width: 66%;
     height: 66%;
     object-fit: contain;
@@ -414,7 +418,7 @@ const ficha = [
   .logo--photo {
     overflow: hidden;
   }
-  .logo--photo img {
+  .logo--photo > img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -471,9 +475,11 @@ const ficha = [
     font-size: 14px;
     color: var(--muted);
   }
+  /* En el móvil, las capturas verticales van de dos en dos y las anchas ocupan todo */
   @media (max-width: 560px) {
-    .shot--ancho {
-      grid-column: auto;
+    .gallery {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 12px;
     }
   }
 

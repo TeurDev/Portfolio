@@ -54,8 +54,8 @@ Busca `TODO` en el proyecto (en VS Code: `Ctrl + Shift + F`). Son estas:
 1. Copia `src/content/proyectos/_plantilla.md` y renómbralo sin la barra baja, por ejemplo `mi-app.md`.
 2. Rellena los campos. El nombre del archivo será la dirección: `/Portfolio/proyectos/mi-app/`.
 3. Guarda su logo en `public/img/proyectos/`.
-4. Si quieres que salga en el inicio, pon `destacado: true` (máximo 3) y ajusta `orden`.
-   El destacado con el `orden` más bajo sale en grande; los otros dos, en pequeño (logo y nombre).
+4. Si quieres que salga en el inicio, pon `destacado: true` (máximo 4) y ajusta `orden`.
+   El destacado con el `orden` más bajo sale en grande; los otros tres, en pequeño (portada o logo, y nombre).
 
 La página del proyecto, su tarjeta y los botones del filtro se crean solos.
 
@@ -263,6 +263,11 @@ Todo esto está en `NowPlaying.astro` (parte "El CD que viaja") y el hueco del m
   en el Worker con las direcciones permitidas separadas por comas.
 - Normas de Spotify que ya cumple el widget y que no conviene tocar: el logo de Spotify al lado, que la canción
   y los artistas enlacen a Spotify y que la carátula no se recorte ni se tape.
+
+## Portadas animadas de los proyectos
+- Cada proyecto elige la suya con el campo `arte` de su `.md`. Los dibujos y el movimiento están en `src/components/PortadaProyecto.astro`.
+- Un proyecto nuevo sin `arte` usa `portada` (una foto) o, si tampoco la tiene, su `logo` sobre `fondoLogo`.
+- Se paran solas cuando no se ven en pantalla o si el sistema pide reducir el movimiento.
 
 ## Página "Hecho por mí" (oculta)
 - Está en `src/pages/hecho-por-mi.astro`. No se enlaza desde ninguna página de la web y lleva `noindex`, así que Google no la enseña.

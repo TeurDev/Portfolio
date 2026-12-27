@@ -11,9 +11,10 @@ resumen: Una frase que explique qué hace, como se lo dirías a tu abuela.
 tipo: App móvil # o Web, Juego, Dispositivo...
 etiquetas: [] # opcional, p. ej. [Proyecto de clase]
 tecnologias: [typescript] # ids de src/data/tecnologias.ts
-destacado: false # true = sale en el inicio (pon como mucho 3)
+destacado: false # true = sale en el inicio (pon como mucho 4)
 orden: 10 # menor número = sale antes
 logo: img/proyectos/mi-logo.png
+# arte: ... # opcional: portada animada (ver src/components/PortadaProyecto.astro)
 # portada: img/proyectos/mi-app/portada.jpg # opcional: foto que sale en las tarjetas en vez del logo
 fondoLogo: 'var(--surf2)' # color de fondo detrás del logo
 # filtroLogo: brightness(.55) # opcional
