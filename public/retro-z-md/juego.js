@@ -13,6 +13,7 @@ const guarda = () => { try { localStorage.setItem('retro-z-md', JSON.stringify(o
 
 /* ───────── Estado de la partida ───────── */
 let g = null, ev = null, t0 = 0, paso = 0, cola = null, chispas = [], tiembla = 0, finEn = 0, mira = 1, miraZ = {}, vista = {}, antes = 0;
+let golpe = null, valla = null, mareo = 0; // el porrazo contra el muro: tú, la valla que vibra y hasta cuándo ves estrellas
 const quieto = () => calma.matches;
 const T_YO = 130, T_Z = 300; // milisegundos: cuándo termina tu paso y cuándo el de los zombis
 
@@ -93,7 +94,7 @@ document.addEventListener('fullscreenchange', pon);
 function empieza() {
   const [An, Al] = medida(op.tam);
   g = op.modo === 'aguantar' ? Reglas.nueva({ Al: 7, An: 15, nivel: op.nivel, meta: 20, n: { z: 3, m: 4, t: 2 } }) : Reglas.nueva({ Al, An, nivel: op.nivel });
-  const nueva = g; ev = cola = null; chispas = []; tiembla = finEn = 0; miraZ = {}; vista = {};
+  const nueva = g; ev = cola = null; chispas = []; tiembla = finEn = 0; miraZ = {}; vista = {}; golpe = valla = null; mareo = 0;
   ir('partida'); g = nueva; $('fin').hidden = true; document.activeElement?.blur(); pon(); encaja(); marcador();
 }
 function marcador() {
@@ -106,9 +107,41 @@ function mueve(di, dj) {
   if (!g || g.fin || dlg.open) return;
   if (ev) { cola = [di, dj]; return; }
   if (dj) mira = dj;
-  ev = Reglas.turno(g, di, dj); t0 = performance.now(); paso = 0; suena(ev.tp ? 'portal' : 'paso');
+  ev = Reglas.turno(g, di, dj); t0 = performance.now(); paso = 0;
+  // si no te has movido del sitio es que has dado contra el muro; el turno se gasta igual
+  const muro = (di || dj) && ev.a.i === ev.de.i && ev.a.j === ev.de.j;
+  golpe = muro ? { di, dj, t0, dado: false } : null; if (!muro) suena(ev.tp ? 'portal' : 'paso');
   ev.z.forEach(z => { const d = z.a.j - z.de.j; if (d) miraZ[z.id] = d; });
 }
+// Lo que se mueve el dibujo durante el porrazo: embiste, se aplasta y sale rebotado
+const EMBISTE = 110, REBOTA = 300, FUERZA = 11;
+function porrazo(ahora, q) {
+  const { di, dj } = golpe, el = ahora - golpe.t0, p = (el - EMBISTE) / REBOTA, r = { x: 0, y: 0, ancho: 1, alto: 1, salto: 0, pose: 'ojos' };
+  if (el >= EMBISTE && !golpe.dado) {
+    golpe.dado = true; suena('muro');
+    if (!q) {
+      const { i, j } = g.yo; mareo = ahora + 1500; valla = { di, dj, t0: ahora, c: ((dj ? i : j) + 1.5) * T };
+      for (let n = 0; n < 12; n++) chispas.push({ x: (j + 1.5 + dj * 0.8) * T, y: (i + 1.35 + di * 0.7) * T + Math.random() * 10, vx: -dj * (0.01 + Math.random() * 0.04) + (Math.random() - 0.5) * 0.04, vy: -di * 0.03 - Math.random() * 0.03, l: 200 + Math.random() * 220, c: n % 2 ? '#d9cfa0' : '#a59a6c' });
+    }
+  }
+  if (p >= 1) golpe = null;
+  if (p >= 1 || q) return null;
+  let d = FUERZA; const vuelta = tope((p - 0.28) / 0.5);
+  if (el < EMBISTE) { d *= (el / EMBISTE) ** 2; r.pose = el < EMBISTE / 2 ? 'paso1' : 'paso2'; }
+  else if (p < 0.28) { r.ancho = dj ? 0.7 : 1.12; r.alto = di ? 0.72 : 1.08; }
+  else { d *= 1 - vuelta; r.salto = Math.sin(vuelta * Math.PI) * 6; }
+  r.x = dj * d; r.y = di * d; return r;
+}
+// La valla cede donde te das y se queda vibrando
+function vibraValla(suelo, ahora, w, h) {
+  const t = ahora - valla.t0, { di, dj, c } = valla; if (t > 420) { valla = null; return; }
+  const fuerza = 5 * Math.exp(-t / 130) * Math.cos(t / 28), X = dj > 0 ? w - T : 0, Y = di > 0 ? h - T : 0;
+  for (let n = Math.max(0, Math.floor(c / 4) * 4 - 48); n < Math.min(dj ? h : w, c + 48); n += 4) {
+    const o = Math.round(fuerza * Math.exp(-(((n + 2 - c) / 18) ** 2))); if (!o) continue;
+    if (dj) cx.drawImage(suelo, X, n, T, 4, X + o * dj, n, T, 4); else cx.drawImage(suelo, n, Y, 4, T, n, Y + o * di, 4, T);
+  }
+}
+function estrella(x, y, c) { cx.fillStyle = '#12150a'; cx.fillRect(x - 2, y - 1, 5, 3); cx.fillRect(x - 1, y - 2, 3, 5); cx.fillStyle = c; cx.fillRect(x - 1, y, 3, 1); cx.fillRect(x, y - 1, 1, 3); }
 function explota(c) {
   suena('explosion'); if (quieto()) return; if (op.temblor) tiembla = 260;
   for (let i = 0; i < 34; i++) { const a = Math.random() * 7, v = 0.02 + Math.random() * 0.07; chispas.push({ x: (c.j + 1.5) * T, y: (c.i + 1.5) * T, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 350 + Math.random() * 350, c: ['#fff3a0', '#ffb13b', '#e8612b', '#5a4a3a'][i % 4] }); }
@@ -162,9 +195,10 @@ function pinta(ahora) {
 
   const zs = ev ? ev.z.map(z => { const t = frena(tope((el - T_YO * 0.8) / (T_Z - T_YO * 0.8))); return { id: z.id, i: mezcla(z.de.i, z.a.i, t), j: mezcla(z.de.j, z.a.j, t), anda: z.de.i !== z.a.i || z.de.j !== z.a.j }; }) : g.z;
   const minas = ev ? [...g.m, ...ev.explota, ...(ev.heExplotado && el < T_YO ? [ev.a] : [])] : g.m, portales = ev ? [...g.t, ...ev.rotos] : g.t;
-  const muerto = g.fin && g.fin !== 'ganas' && !ev;
+  const muerto = g.fin && g.fin !== 'ganas' && !ev; if (muerto) mareo = 0;
+  const pum = golpe && porrazo(ahora, q);
   if (op.cmd) consola(zs, minas, portales, y, muerto); else {
-    cx.drawImage(Z.suelo(g.An, g.Al, true), 0, 0);
+    const suelo = Z.suelo(g.An, g.Al, true); cx.drawImage(suelo, 0, 0); if (valla) vibraValla(suelo, ahora, w, h);
     const sprite = (s, i, j, sube = 0, dir = 1) => { const X = (j + 1) * T - 1, Y = (i + 1) * T - 1 - sube; if (dir < 0) { cx.save(); cx.translate(X + 18, Y); cx.scale(-1, 1); cx.drawImage(s, 0, 0); cx.restore(); } else cx.drawImage(s, X, Y); };
     const sombra = (i, j) => Z.sombra(cx, (j + 1.5) * T, (i + 2) * T - 1);
     portales.forEach(p => sprite(Z.portal[Math.floor(tm / 110) % 8], p.i, p.j)); minas.forEach(m => sprite(Z.mina, m.i, m.j));
@@ -175,7 +209,11 @@ function pinta(ahora) {
       sombra(z.i, z.j); sprite(Z.zombi(pose, z.id), z.i, z.j, 0, miraZ[z.id] || 1); } }));
     cosas.push({ i: y.i + 0.01, f() {
       if (muerto) return sprite(Z.tumba, y.i, y.j);
-      const pose = andando ? (el < T_YO / 2 ? 'paso1' : 'paso2') : q ? 'base' : peligro ? Z.sigue(Z.SU, tm) : Z.sigue(Z.VIDA_YO, tm);
+      if (pum) {
+        Z.sombra(cx, px + pum.x, (y.i + 2) * T - 1 + pum.y); cx.save(); cx.translate(px + pum.x, (y.i + 2) * T + pum.y - pum.salto); cx.scale(mira < 0 ? -pum.ancho : pum.ancho, pum.alto);
+        cx.drawImage(Z.elYo(pum.pose), -9, -17); cx.restore(); return;
+      }
+      const pose = mareo > ahora && !andando ? (Math.floor(ahora / 140) % 2 ? 'ojos' : 'baja') : andando ? (el < T_YO / 2 ? 'paso1' : 'paso2') : q ? 'base' : peligro ? Z.sigue(Z.SU, tm) : Z.sigue(Z.VIDA_YO, tm);
       cx.globalAlpha = alfa; sombra(y.i, y.j); sprite(Z.elYo(pose), y.i, y.j, salto, mira); cx.globalAlpha = 1; } });
     cosas.sort((a, b) => a.i - b.i).forEach(c => c.f());
     // noche y linterna
@@ -186,6 +224,7 @@ function pinta(ahora) {
     cx.globalCompositeOperation = 'source-over';
     chispas = chispas.filter(p => (p.l -= dt) > 0);
     chispas.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; const s = p.l > 300 ? 3 : 2; cx.fillStyle = p.c; cx.fillRect(Math.round(p.x), Math.round(p.y), s, s); });
+    if (mareo > ahora) for (let e = 0; e < 3; e++) { const a = ahora / 190 + e * 2.094; estrella(Math.round(px + (pum ? pum.x : 0) + Math.cos(a) * 8), Math.max(2, Math.round(py + (pum ? pum.y : 0) - 10 + Math.sin(a) * 2.5)), Math.sin(a) > 0 ? '#ffe36b' : '#d9a92e'); }
   }
   // marcas rojas en el borde: por ahí hay zombis que no caben en la vista
   if (vw < w || vh < h) { cx.setTransform(k, 0, 0, k, 0, 0); for (const z of zs) { const X = (z.j + 1.5) * T + ox, Y = (z.i + 1.5) * T + oy; if (X > -4 && Y > -4 && X < vw + 4 && Y < vh + 4) continue; const a = entre(X, 4, vw - 4), b = entre(Y, 4, vh - 4); cx.fillStyle = '#12150a'; cx.fillRect(a - 3, b - 3, 6, 6); cx.fillStyle = '#ff6a5e'; cx.fillRect(a - 2, b - 2, 4, 4); } }
@@ -199,7 +238,7 @@ function consola(zs, minas, portales, y, muerto) {
 
 /* ───────── Sonido ───────── */
 let audio;
-const TONOS = { paso: [220, 170, 0.05, 'square', 0.04], portal: [300, 1200, 0.22, 'sine', 0.12], explosion: [170, 30, 0.4, 'sawtooth', 0.14], roto: [700, 120, 0.2, 'triangle', 0.08], ganas: [440, 880, 0.4, 'square', 0.05], comido: [260, 60, 0.5, 'sawtooth', 0.08] };
+const TONOS = { paso: [220, 170, 0.05, 'square', 0.04], muro: [130, 48, 0.14, 'square', 0.09], portal: [300, 1200, 0.22, 'sine', 0.12], explosion: [170, 30, 0.4, 'sawtooth', 0.14], roto: [700, 120, 0.2, 'triangle', 0.08], ganas: [440, 880, 0.4, 'square', 0.05], comido: [260, 60, 0.5, 'sawtooth', 0.08] };
 function suena(n) {
   if (!op.sonido || !TONOS[n]) return; const [a, b, d, tipo, v] = TONOS[n];
   try { audio ??= new AudioContext(); audio.resume(); const o = audio.createOscillator(), gn = audio.createGain(), t = audio.currentTime; o.type = tipo; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d); gn.gain.setValueAtTime(v * op.vol / 5, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(gn).connect(audio.destination); o.start(); o.stop(t + d); } catch {}

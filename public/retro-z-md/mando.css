@@ -62,49 +62,65 @@
     height: 36px;
     background: conic-gradient(from 90deg at 6px 6px, #0000 90deg, #0000 270deg, #55632a 0) 0 0 / 12px 12px;
   }
-  .rueda { position: relative; width: var(--d); height: var(--d); transition: translate 0.12s steps(2); }
+  .rueda { position: relative; width: var(--d); height: var(--d); }
   .rueda > i { position: absolute; inset: 0; clip-path: var(--disco); }
   #mando .r-hueco { inset: -5.3%; background: linear-gradient(#68763a 45%, #8d9c50 55%); }
   #mando .r-sombra { translate: 0 5.3%; background: #0c0f05; }
   #mando .r-aro { background: #12150a; }
   #mando .r-brillo { inset: 1.75%; background: #7d8f3f; }
   .r-cara { position: absolute; inset: 3.5% 1.75% 0; clip-path: var(--disco); background: #12150a; }
-  #mando .r-pozo { inset: 28.95%; bottom: 25.4%; background: #12150a; clip-path: var(--disco-chico); }
+  #mando .r-pozo { inset: 28.5%; top: 25%; bottom: 25.4%; background: #12150a; clip-path: var(--disco-chico); }
   #mando .r-canto { inset: 30.7%; background: #7da01c; clip-path: var(--disco-chico); }
 
   #mando button { position: absolute; min-width: 0; padding: 0; touch-action: none; -webkit-touch-callout: none; }
-  .r-cara button { inset: 1.4%; width: auto; height: auto; background: #3a4319; color: #f3f6df; }
-  .r-cara svg { position: absolute; left: 50%; top: 50%; width: 19.5%; translate: -50% -50%; }
-  .r-cara .arriba { clip-path: polygon(50% 50%, 0 0, 100% 0); translate: 0 -1.4%; --x: 0; --y: -1; }
-  .r-cara .derecha { clip-path: polygon(50% 50%, 100% 0, 100% 100%); translate: 1.4% 0; --x: 1; --y: 0; }
-  .r-cara .abajo { clip-path: polygon(50% 50%, 100% 100%, 0 100%); translate: 0 1.4%; --x: 0; --y: 1; }
-  .r-cara .izquierda { clip-path: polygon(50% 50%, 0 100%, 0 0); translate: -1.4% 0; --x: -1; --y: 0; }
-  .arriba svg { top: 15.5%; }
-  .derecha svg { left: 84.5%; rotate: 90deg; }
-  .abajo svg { top: 84.5%; rotate: 180deg; }
-  .izquierda svg { left: 15.5%; rotate: 270deg; }
-  /* Las flechas empujan un poco hacia su lado; al pulsar, salen disparadas y vuelven a entrar */
-  .r-cara svg { animation: empuja 1.8s steps(1) infinite; }
-  .r-cara .pulsada { background: #c8f53c; color: #14180a; }
-  .r-cara .pulsada svg, .r-cara .suelta svg { animation: dispara 0.3s steps(6); }
-  .rueda[data-hacia='arriba'] { translate: 0 -3px; }
-  .rueda[data-hacia='abajo'] { translate: 0 3px; }
-  .rueda[data-hacia='izquierda'] { translate: -3px 0; }
-  .rueda[data-hacia='derecha'] { translate: 3px 0; }
+  /* Cada flecha es una tecla: el botón es el canto oscuro y <b> es la tapa, que baja al pulsar */
+  .r-cara button { inset: 1.4%; width: auto; height: auto; background: #272f10; }
+  .r-cara b { position: absolute; inset: 0; translate: 0 -2.75%; color: #f3f6df; }
+  .r-cara b::before { content: ''; position: absolute; inset: -0.8%; background: #3a4319; clip-path: var(--disco); }
+  .r-cara svg { position: absolute; left: 50%; top: 51.4%; width: 19.5%; translate: -50% -50%; }
+  .r-cara .arriba { translate: 0 -1.4%; }
+  .r-cara .derecha { translate: 1.4% 0; }
+  .r-cara .abajo { translate: 0 1.4%; }
+  .r-cara .izquierda { translate: -1.4% 0; }
+  .r-cara .arriba, .arriba b { clip-path: polygon(50% 50%, 0 0, 100% 0); }
+  .r-cara .derecha, .derecha b { clip-path: polygon(50% 50%, 100% 0, 100% 100%); }
+  .r-cara .abajo, .abajo b { clip-path: polygon(50% 50%, 100% 100%, 0 100%); }
+  .r-cara .izquierda, .izquierda b { clip-path: polygon(50% 50%, 0 100%, 0 0); }
+  .r-cara .arriba svg { top: 16.9%; }
+  .r-cara .derecha svg { left: 84.5%; rotate: 90deg; }
+  .r-cara .abajo svg { top: 85.9%; rotate: 180deg; }
+  .r-cara .izquierda svg { left: 15.5%; rotate: 270deg; }
+  .r-cara .pulsada b { translate: 0 0; color: #14180a; }
+  .r-cara .pulsada b::before { background: #c8f53c; }
 
   #mando .esperar { inset: 30.7%; top: 27.2%; bottom: 34.2%; width: auto; height: auto; background: #c8f53c; clip-path: var(--disco-chico); }
-  #mando .esperar.pulsada { translate: 0 6%; }
-  .esperar canvas { width: 75%; height: 75%; margin: auto; }
+  #mando .esperar.pulsada { translate: 0 9%; background: #e6ff8a; }
+  .esperar canvas { width: 72.8%; height: 72.8%; margin: auto; }
+
+  /* Tecla del sonido. Es el mismo interruptor que el de Ajustes */
+  #mando .volumen {
+    --marco: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+    left: 2px;
+    bottom: 1rem;
+    width: 64px;
+    height: 58px;
+    background: none;
+    color: #f3f6df;
+  }
+  .volumen::before { content: ''; position: absolute; inset: 8px 0 0; background: #0c0f05; clip-path: var(--marco); }
+  .volumen b { position: absolute; inset: 0 0 8px; background: #12150a; clip-path: var(--marco); }
+  .volumen b::before { content: ''; position: absolute; inset: 4px; background: #3a4319; clip-path: var(--marco); }
+  .volumen.pulsada b { translate: 0 6px; }
+  #mando .volumen i { position: absolute; left: 12px; top: 13px; width: 8px; height: 8px; background: #c8f53c; }
+  .volumen svg { position: absolute; left: 20px; top: 11px; width: 33px; height: 27px; }
+  .volumen .sin, .volumen[aria-checked='false'] .con { display: none; }
+  .volumen[aria-checked='false'] .sin { display: block; }
+  .volumen[aria-checked='false'] b { color: #8f9a63; }
+  .volumen[aria-checked='false'] b::before { background: #262c10; }
+  #mando .volumen[aria-checked='false'] i { background: #5e2b22; }
 }
-@keyframes empuja {
-  0%, 100% { translate: -50% -50%; }
-  72%, 90% { translate: calc(-50% + var(--x) * 0.19rem) calc(-50% + var(--y) * 0.19rem); }
-  81% { translate: calc(-50% + var(--x) * 0.38rem) calc(-50% + var(--y) * 0.38rem); }
-}
-@keyframes dispara {
-  0% { translate: -50% -50%; }
-  49% { translate: calc(-50% + var(--x) * 2.4rem) calc(-50% + var(--y) * 2.4rem); opacity: 1; }
-  50% { translate: calc(-50% - var(--x) * 2rem) calc(-50% - var(--y) * 2rem); opacity: 0; }
-  51% { opacity: 1; }
-  100% { translate: -50% -50%; }
+/* Móviles muy estrechos: los marcadores se juntan un poco para caber */
+@media (max-aspect-ratio: 1/1) and (max-width: 345px) {
+  #p-partida:not([hidden]) { column-gap: 0.35rem; }
+  #p-partida .cuenta { margin-left: 0.85rem; }
 }
