@@ -1,0 +1,830 @@
+---
+// Página especial de Retro Z-MD. Los demás proyectos usan la plantilla [slug].astro; este tiene la suya porque
+// el juego se juega aquí mismo. Los textos y datos siguen en src/content/proyectos/retro-z-md.md.
+//
+// - El juego está en public/retro-z-md/ y no se carga hasta que alguien pulsa "Jugar".
+// - Esta página va siempre en verde oliva: los colores están en el último <style>.
+// - En el menú, el botón de claro/oscuro se convierte aquí en un zombi, y el favicon se vuelve verde.
+//   Las dos cosas se hacen desde esta página, sin tocar Header.astro ni BaseLayout.astro.
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { tecnologias } from '../../data/tecnologias';
+import { url } from '../../utils/url';
+
+const REPO = 'https://github.com/TeurDev/Retro-Z-MD';
+const descargas = [
+  { titulo: 'La versión nueva', texto: 'El juego dibujado, en su propia ventana. Windows 10 y 11.', archivo: 'files/RetroZMD-2.exe', peso: '2 MB', escena: 'modo:todos', principal: true },
+  { titulo: 'La original de consola', texto: 'La primera que hice, con letras y en la ventana de CMD.', archivo: 'files/RetroZMD.exe', peso: '131 KB', escena: 'modo:todos|cmd', principal: false },
+];
+
+const proyectos = (await getCollection('proyectos')).sort((a, b) => a.data.orden - b.data.orden);
+const i = proyectos.findIndex((p) => p.id === 'retro-z-md');
+const d = proyectos[i].data;
+const siguiente = proyectos[(i + 1) % proyectos.length];
+const dibujosPasos = ['var:A', 'cosa:portal', 'gesto:come'];
+const ficha = [...d.ficha, { campo: 'Hecho con', valor: d.tecnologias.map((id) => tecnologias[id].nombre).join(', ') }];
+---
+
+<BaseLayout title={d.titulo} description={d.resumen}>
+  <!-- Va lo primero para que el cambio se haga antes de que se vea la página -->
+  <script is:inline>
+    (function () {
+      // 1) El botón de claro/oscuro pasa a ser un zombi: mismo sitio y mismo círculo, pero no cambia el tema
+      var zombi =
+        '<svg class="zb" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">' +
+        '<path class="zb-mano zb-mano--i" d="M1 9h1.500v2H4V9h1.500v5.500H4V17H2.500v-2.500H1z"/><path class="zb-mano zb-mano--d" d="M23 9h-1.500v2H20V9h-1.500v5.500H20V17h1.500v-2.500H23z"/>' +
+        '<g class="zb-cabeza"><path fill-rule="evenodd" d="M7.500 3h9L19 5.500V15H5V5.500zM8 8v3.500h3V8zm6 1v2h2V9z"/>' +
+        '<path class="zb-boca" d="M5 16.200h2.300v1.500h2v-1.500h1.700v1.500h2v-1.500h1.700v1.500h2v-1.500H19V19l-2 2H7l-2-2z"/></g></svg>';
+      document.querySelectorAll('.js-theme').forEach(function (b) {
+        b.classList.remove('js-theme'); // así Header.astro no le pone el cambio de tema
+        b.classList.add('boton-zombi');
+        b.setAttribute('aria-label', 'Despertar al zombi');
+        b.innerHTML = zombi;
+        b.addEventListener('click', function () {
+          b.classList.remove('muerde');
+          void b.offsetWidth; // reinicia la animación si se pulsa seguido
+          b.classList.add('muerde');
+        });
+        b.addEventListener('animationend', function (e) {
+          if (e.animationName === 'zb-cabeza') b.classList.remove('muerde');
+        });
+      });
+
+      // 2) Favicon verde con el cursor parpadeando. Se cambia el enlace por uno propio para que el favicon azul
+      //    de BaseLayout.astro no lo pise.
+      document.querySelectorAll('link[rel="icon"]').forEach(function (l) { l.remove(); });
+      var enlace = document.createElement('link');
+      enlace.rel = 'icon';
+      document.head.appendChild(enlace);
+      var pinta = function (cursor) {
+        enlace.href =
+          'data:image/svg+xml,' +
+          encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c8f03c"/>' +
+              '<rect x="11" y="15" width="30" height="9" rx="2" fill="#11150a"/><rect x="21.5" y="15" width="9" height="34" rx="2" fill="#11150a"/>' +
+              (cursor ? '<rect x="37" y="42" width="17" height="7" rx="2.5" fill="#4a6b00"/>' : '') + '</svg>',
+          );
+      };
+      var visible = true;
+      pinta(true);
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(function () { pinta((visible = !visible)); }, 600);
+    })();
+  </script>
+  <script is:inline defer src={url('retro-z-md/dibujos.js')}></script>
+
+  <article class="container page">
+    <section class="hero" id="jugar">
+      <a class="back" href={url('proyectos/')}><Icon name="arrow-left" size={18} /> Todos los proyectos</a>
+      <div class="titulo">
+        <h1>{d.titulo}</h1>
+        <p class="lead">{d.resumen}</p>
+      </div>
+
+      <div class="juego" data-juego data-src={url('retro-z-md/index.html')}>
+        <div class="barra">
+          <button type="button" data-salir><Icon name="arrow-left" size={20} /> Volver al portfolio</button>
+        </div>
+        <div class="ventana" data-ventana>
+          <canvas data-zmd="inicio" role="img" aria-label="El superviviente junto a la hoguera, con zombies cerca"></canvas>
+          <div class="portada">
+            <button class="jugar" type="button" data-jugar>
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M7 4.500v15l13-7.500z" /></svg>
+              Jugar
+            </button>
+            <span>Aquí mismo, sin descargar nada</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="acciones">
+        <a class="btn codigo" href={REPO}><Icon name="github" size={28} /> Ver el código</a>
+        <a class="btn" href="#descargas"><Icon name="download" size={20} /> Descargar para Windows</a>
+        <p>En el ordenador, con las flechas. En el móvil, deslizando el dedo.</p>
+      </div>
+    </section>
+
+    <section class="block" data-reveal>
+      <div class="block-head">
+        <h2>Qué es</h2>
+        <div class="toggle" role="group" aria-label="Tipo de explicación">
+          <button type="button" aria-pressed="true" data-mode="sencilla">Explicación sencilla</button>
+          <button type="button" aria-pressed="false" data-mode="tecnica">Técnica</button>
+        </div>
+      </div>
+      <div class="caja explain">
+        <p data-panel="sencilla">{d.explicacionSencilla}</p>
+        <p data-panel="tecnica" hidden>{d.explicacionTecnica}</p>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 data-reveal>Cómo funciona</h2>
+      <ol class="steps">
+        {d.pasos.map((paso, n) => (
+          <li class="caja" data-reveal style={`--i:${n}`}>
+            <canvas data-zmd={dibujosPasos[n]} aria-hidden="true"></canvas>
+            <h3>{paso.titulo}</h3>
+            <p>{paso.texto}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="block" data-reveal>
+      <div>
+        <h2>De la consola al pixel art</h2>
+        <p class="sub">Es el mismo tablero. Arrastra para ver cómo era y cómo es ahora.</p>
+      </div>
+      <div class="antes" data-antes style="--x:50%">
+        <canvas data-zmd="tablero:aguantar" role="img" aria-label="El tablero en pixel art"></canvas>
+        <canvas class="cmd" data-zmd="tablero:aguantar|cmd" role="img" aria-label="El mismo tablero en la consola"></canvas>
+        <i class="linea" aria-hidden="true">
+          <b><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-6 6 6 6" /><path d="m15 6 6 6-6 6" /></svg></b>
+        </i>
+        <span class="et et--i">Original</span>
+        <span class="et et--d">Nueva</span>
+        <input type="range" min="0" max="100" value="50" aria-label="Comparar la versión original con la nueva" data-corte />
+      </div>
+      <div class="versiones">
+        <div>
+          <h3>La original, sin IA</h3>
+          <p>La escribí yo en C, sin ayuda de IA. Se juega con letras en la ventana de CMD.</p>
+          <a class="text-link" href={`${REPO}/blob/main/main.cpp`}>Ver el código original</a>
+        </div>
+        <div>
+          <h3>La nueva, con ayuda de IA</h3>
+          <p>Mantiene las reglas de la original. La IA me ha ayudado sobre todo con el diseño, el pixel art y las animaciones.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="elenco" data-reveal aria-label="Los ocho personajes que puedes elegir">
+      {['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((k) => <canvas data-zmd={`var:${k}`} aria-hidden="true"></canvas>)}
+    </section>
+
+    <section class="block" id="descargas">
+      <h2 data-reveal>Descárgalo para Windows</h2>
+      <div class="descargas">
+        {descargas.map((v, n) => (
+          <div class="caja descarga" data-reveal style={`--i:${n}`}>
+            <canvas data-zmd={v.escena} aria-hidden="true"></canvas>
+            <div>
+              <h3>{v.titulo}</h3>
+              <p>{v.texto}</p>
+              <a class={`btn ${v.principal ? 'btn--primary' : ''}`} href={url(v.archivo)} download><Icon name="download" size={20} /> Descargar ({v.peso})</a>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p class="nota">Windows puede avisar de que no conoce al autor, porque el programa no está firmado. Se abre desde «Más información» y «Ejecutar de todas formas».</p>
+    </section>
+
+    <section class="block" data-reveal>
+      <h2>En resumen</h2>
+      <table class="facts">
+        <tbody>
+          {ficha.map((f) => (
+            <tr>
+              <th scope="row">{f.campo}</th>
+              <td>{f.valor}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <a class="caja next" href={url(`proyectos/${siguiente.id}/`)} data-reveal>
+      <span>
+        <span class="next-label">Siguiente proyecto</span>
+        <span class="next-title">{siguiente.data.titulo}</span>
+      </span>
+      <Icon name="arrow-right" size={30} />
+    </a>
+  </article>
+</BaseLayout>
+
+<script>
+  // Jugar: carga el juego en su ventana. En el móvil se abre a pantalla completa, con una barra para volver.
+  const caja = document.querySelector<HTMLElement>('[data-juego]')!;
+  const ventana = caja.querySelector<HTMLElement>('[data-ventana]')!;
+  const raiz = document.documentElement;
+  const movil = matchMedia('(max-width: 760px), (max-height: 460px)');
+
+  const jugar = () => {
+    let marco = ventana.querySelector('iframe');
+    if (!marco) {
+      marco = document.createElement('iframe');
+      marco.title = 'Retro Z-MD';
+      marco.allow = 'fullscreen; autoplay';
+      marco.src = caja.dataset.src!;
+      ventana.append(marco);
+      marco.addEventListener('load', () => marco!.contentWindow?.focus());
+    }
+    caja.classList.add('jugando');
+    if (movil.matches) {
+      raiz.classList.add('juego-abierto');
+      history.pushState({ juego: true }, ''); // para que el botón "atrás" del móvil cierre el juego y no la página
+    }
+    marco.focus();
+  };
+  const salir = () => {
+    raiz.classList.remove('juego-abierto');
+    caja.classList.remove('jugando');
+    ventana.querySelector('iframe')?.remove();
+    caja.querySelector<HTMLElement>('[data-jugar]')?.focus({ preventScroll: true });
+  };
+  caja.querySelector('[data-jugar]')!.addEventListener('click', jugar);
+  caja.querySelector('[data-salir]')!.addEventListener('click', () => (history.state?.juego ? history.back() : salir()));
+  window.addEventListener('popstate', () => raiz.classList.contains('juego-abierto') && salir());
+
+  // Comparador: la barra mueve el corte entre las dos versiones
+  const antes = document.querySelector<HTMLElement>('[data-antes]')!;
+  antes.querySelector<HTMLInputElement>('[data-corte]')!.addEventListener('input', (e) => {
+    antes.style.setProperty('--x', `${(e.target as HTMLInputElement).value}%`);
+  });
+
+  // Interruptor "Explicación sencilla / Técnica"
+  const modos = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
+  modos.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      modos.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => {
+        p.hidden = p.dataset.panel !== btn.dataset.mode;
+      });
+    }),
+  );
+</script>
+
+<style>
+  .page {
+    max-width: 1100px;
+    padding-top: 112px;
+    padding-bottom: 104px;
+    display: flex;
+    flex-direction: column;
+    gap: 96px;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+  }
+  h2 {
+    font-size: 36px;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-weight: 750;
+  }
+  h3 {
+    font-size: 21px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .caja {
+    border-radius: 24px;
+    border: 1px solid var(--line);
+    background: var(--surf);
+  }
+  .block {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .block-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  /* Cabecera y juego */
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    scroll-margin-top: 90px;
+  }
+  .back {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    margin-bottom: -16px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .back:hover {
+    color: var(--link);
+  }
+  .titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px 40px;
+  }
+  h1 {
+    font-size: clamp(48px, 6vw, 80px);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-weight: 780;
+  }
+  .lead {
+    max-width: 21em;
+    font-size: 20px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .ventana {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 24px;
+    border: 1px solid var(--line);
+    background: #14180a;
+  }
+  .ventana > canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right bottom;
+  }
+  .ventana :global(iframe) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #14180a;
+  }
+  .jugando :is(.portada, .ventana > canvas) {
+    visibility: hidden;
+  }
+  .portada {
+    position: absolute;
+    inset: 0;
+    padding-bottom: 12%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  .portada span {
+    padding: 4px 14px;
+    background: #12150a;
+    font-size: 16px;
+  }
+  .jugar,
+  .linea b {
+    /* esquinas de píxel */
+    clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+    background: #c8f53c;
+    color: #14180a;
+  }
+  .jugar {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 76px;
+    padding: 0 44px;
+    border: 0;
+    font: inherit;
+    font-size: 28px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: transform 0.25s var(--ease);
+  }
+  .jugar:hover {
+    background: #e0ff70;
+    transform: scale(1.04);
+  }
+  .jugar:active {
+    transform: scale(0.97);
+  }
+  .jugar:focus-visible {
+    outline: 3px solid #14180a;
+    outline-offset: -9px;
+  }
+  .barra {
+    display: none;
+  }
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .acciones p {
+    flex: 1 1 260px;
+    margin-left: 12px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .codigo {
+    min-height: 68px;
+    padding: 0 34px;
+    gap: 12px;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    font-size: 21px;
+    font-weight: 700;
+  }
+  .codigo:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  /* Qué es */
+  .toggle {
+    display: flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--surf);
+    border: 1px solid var(--line);
+  }
+  .toggle button {
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background 0.25s,
+      color 0.25s;
+  }
+  .toggle button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .explain {
+    padding: 36px 40px;
+  }
+  .explain p {
+    max-width: 40em;
+    font-size: 21px;
+  }
+
+  /* Cómo funciona */
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 16px;
+  }
+  .steps li {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .steps canvas {
+    width: 90px;
+    height: 90px;
+    margin-left: -8px;
+  }
+  .steps p,
+  .descarga p,
+  .versiones p {
+    color: var(--muted);
+    font-size: 16px;
+  }
+
+  /* De la consola al pixel art */
+  .sub {
+    margin-top: 8px;
+    font-size: 19px;
+    color: var(--muted);
+  }
+  .antes {
+    position: relative;
+    aspect-ratio: 272 / 144;
+    overflow: hidden;
+    border-radius: 24px;
+    border: 1px solid var(--line);
+  }
+  .antes:focus-within {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+  }
+  .antes canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .antes .cmd {
+    clip-path: inset(0 calc(100% - var(--x)) 0 0);
+  }
+  .linea {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--x);
+    width: 4px;
+    margin-left: -2px;
+    background: #c8f53c;
+  }
+  .linea b {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+    display: grid;
+    place-items: center;
+  }
+  .et {
+    position: absolute;
+    bottom: 20px;
+    padding: 4px 14px;
+    background: #12150a;
+    font-weight: 600;
+  }
+  .et--i {
+    left: 20px;
+  }
+  .et--d {
+    right: 20px;
+  }
+  .antes input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .versiones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    gap: 28px 56px;
+    margin-top: 4px;
+  }
+  .versiones > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .elenco {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 8px;
+    padding: 26px 20px;
+    border-radius: 24px;
+    background: #4b5c22;
+  }
+  .elenco canvas {
+    width: 100%;
+    max-width: 108px;
+    aspect-ratio: 1;
+    justify-self: center;
+  }
+
+  /* Descargas */
+  .descargas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+    gap: 20px;
+  }
+  .descarga {
+    overflow: hidden;
+  }
+  .descarga > canvas {
+    width: 100%;
+    aspect-ratio: 132 / 56;
+  }
+  .descarga > div {
+    padding: 24px 28px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .descarga .btn {
+    margin-top: 12px;
+  }
+  .nota {
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  /* En resumen y siguiente: igual que en la plantilla */
+  .facts {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .facts th,
+  .facts td {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+    font-size: 16px;
+  }
+  .facts tr:last-child > * {
+    border-bottom: 0;
+  }
+  .facts th {
+    width: 34%;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .next {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 32px 36px;
+    border-radius: 28px;
+    color: var(--accent);
+    transition:
+      opacity 0.7s ease,
+      border-color 0.3s,
+      transform 0.3s var(--ease);
+  }
+  .next:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+  }
+  .next > span {
+    display: flex;
+    flex-direction: column;
+    color: var(--text);
+  }
+  .next-label {
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .next-title {
+    font-size: 30px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+
+  @media (max-width: 760px) {
+    .page {
+      gap: 72px;
+    }
+    .ventana {
+      aspect-ratio: 4 / 5;
+    }
+    .ventana > canvas {
+      object-position: 93% bottom;
+    }
+    .portada {
+      padding-bottom: 30%;
+    }
+    .acciones .btn {
+      width: 100%;
+    }
+    .acciones p {
+      margin-left: 0;
+    }
+    .explain {
+      padding: 26px 24px;
+    }
+    .explain p {
+      font-size: 18px;
+    }
+    .elenco {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .et {
+      bottom: 10px;
+      font-size: 14px;
+    }
+    .linea b {
+      scale: 0.75;
+    }
+  }
+
+  /* Jugando en el móvil: ocupa toda la pantalla */
+  :global(.juego-abierto) .juego {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    background: #14180a;
+  }
+  :global(.juego-abierto) .barra {
+    display: block;
+    padding: env(safe-area-inset-top) 8px 0;
+  }
+  .barra button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: #eef3da;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  :global(.juego-abierto) .ventana {
+    flex: 1;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+  }
+</style>
+
+<style is:global>
+  /* Paleta "Oliva y lima" (la que estaba comentada en global.css). Solo se carga en esta página. */
+  :root[data-theme] {
+    color-scheme: dark;
+    --bg: #11150a;
+    --surf: #181e0e;
+    --surf2: #222a13;
+    --line: #333e1c;
+    --text: #eef3da;
+    --muted: #a7b18a;
+    --accent: #c8f03c;
+    --link: #d6f56a;
+    --on-accent: #11150a;
+    --glow: rgba(200, 240, 60, 0.42);
+    --wave1: #7a9a22;
+    --wave2: #4a5f15;
+    --nav-bg: rgba(24, 30, 14, 0.76);
+    --contact-bg: #1c2410;
+    --card-shadow: 0 24px 60px -28px rgba(200, 240, 60, 0.4);
+    --glass-tint: rgba(24, 30, 14, 0.42);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --glass-rim: rgba(255, 255, 255, 0.35);
+    --glass-shine: rgba(255, 255, 255, 0.14);
+  }
+  .juego-abierto {
+    overflow: hidden;
+  }
+
+  /* El zombi del menú */
+  .zb {
+    overflow: visible;
+  }
+  .zb-mano {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  .zb-cabeza,
+  .zb-boca {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  .boton-zombi:hover .zb-boca {
+    transform: translateY(1px);
+  }
+  .muerde {
+    color: var(--accent) !important;
+    border-color: var(--accent) !important;
+  }
+  .muerde .zb-cabeza {
+    animation: zb-cabeza 1.1s steps(12);
+  }
+  .muerde .zb-boca {
+    animation: zb-boca 1.1s steps(12);
+  }
+  .muerde .zb-mano {
+    animation: zb-mano 1.1s steps(12);
+  }
+  @keyframes zb-cabeza {
+    0%, 100% { transform: none; }
+    20%, 60% { transform: rotate(-9deg) scale(0.86); }
+    40%, 80% { transform: rotate(9deg) scale(0.86); }
+  }
+  @keyframes zb-boca {
+    0%, 30%, 50%, 70%, 100% { transform: none; }
+    20%, 40%, 60%, 80% { transform: translateY(3.5px); }
+  }
+  @keyframes zb-mano {
+    0%, 100% { opacity: 0; transform: translateY(7px); }
+    15%, 85% { opacity: 1; }
+    20%, 40%, 60%, 80% { transform: translateY(-3px); }
+    30%, 50%, 70% { transform: translateY(1px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .muerde :is(.zb-cabeza, .zb-boca, .zb-mano) { animation-timing-function: steps(1); }
+  }
+</style>

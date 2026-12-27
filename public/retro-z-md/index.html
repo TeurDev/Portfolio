@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Retro Z-MD</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Juego de zombis por turnos en pixel art, de Teur DEV.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181e0e'/%3E%3Cpath d='M11 15h30v9H30.500v25h-9V24H11z' fill='%23eef3da'/%3E%3Crect x='37' y='42' width='17' height='7' rx='2.500' fill='%23c8f03c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="juego.css">
+</head>
+<body data-pantalla="inicio">
+
+<canvas class="fondo" id="fondo" data-zmd="inicio" aria-hidden="true"></canvas>
+<div class="velo"></div>
+
+<!-- Siempre a mano, en todas las pantallas -->
+<div class="fijos">
+  <div class="px vista" role="group" aria-label="Vista">
+    <button class="px" id="v-pixel">Pixel art</button>
+    <button class="px" id="v-cmd">CMD</button>
+  </div>
+  <button class="px cuadro" id="abrir" aria-label="Ajustes y ayuda">
+    <svg viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path fill-rule="evenodd" d="M5 0h4v2h1V1h2v1h1v2h-1v1h2v4h-2v1h1v2h-1v1h-2v-1H9v2H5v-2H4v1H2v-1H1v-2h1V9H0V5h2V4H1V2h1V1h2v1h1zM5 5v4h4V5z"/></svg>
+  </button>
+</div>
+
+<!-- 1. Inicio -->
+<main class="pantalla" id="p-inicio">
+  <h1 class="logo">Retro Z-MD</h1>
+  <nav class="modos" aria-label="Modos de juego">
+    <button class="px modo" data-modo="aguantar"><span class="px"><canvas data-zmd="modo:aguantar" data-vista aria-hidden="true"></canvas><b>Aguantar 20 turnos</b><small>Que no te pillen hasta que acabe la cuenta.</small></span></button>
+    <button class="px modo" data-modo="todos"><span class="px"><canvas data-zmd="modo:todos" data-vista aria-hidden="true"></canvas><b>Acabar con todos</b><small>Llévalos a las minas hasta que no quede ninguno.</small></span></button>
+  </nav>
+  <button class="px cambiar" data-ir="personaje">Cambiar personaje</button>
+</main>
+
+<!-- 2. Preparar la partida -->
+<main class="pantalla" id="p-preparar" hidden>
+  <header class="cab"><button class="px cuadro" data-ir="inicio" aria-label="Volver al inicio"><svg viewBox="0 0 13 13" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 1h2v2H6v1H5v1h7v3H5v1h1v1h1v2H5v-1H4v-1H3V9H2V8H1V5h1V4h1V3h1V2h1z"/></svg></button><h1 id="prep-titulo"></h1></header>
+  <div class="px panel"><div class="px">
+    <section id="zona-tam">
+      <h2>Tamaño del tablero</h2>
+      <div class="tams" id="tams" role="group" aria-label="Tamaño del tablero"></div>
+      <div class="medidas" id="medidas">
+        <div><label for="an">Ancho</label><button class="px" data-mide="an,-1" aria-label="Menos ancho">−</button><input type="range" id="an" min="8" max="78"><button class="px" data-mide="an,1" aria-label="Más ancho">+</button><output for="an"></output></div>
+        <div><label for="al">Alto</label><button class="px" data-mide="al,-1" aria-label="Menos alto">−</button><input type="range" id="al" min="5" max="20"><button class="px" data-mide="al,1" aria-label="Más alto">+</button><output for="al"></output></div>
+      </div>
+    </section>
+    <section>
+      <h2>Dificultad</h2>
+      <div class="caras" id="caras" role="group" aria-label="Dificultad, del 1 al 10"></div>
+      <p id="frase"></p>
+    </section>
+    <button class="px verde grande" id="jugar">Jugar</button>
+  </div></div>
+</main>
+
+<!-- 3. Elegir personaje -->
+<main class="pantalla" id="p-personaje" hidden>
+  <header class="cab"><button class="px cuadro" data-ir="inicio" aria-label="Volver al inicio"><svg viewBox="0 0 13 13" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 1h2v2H6v1H5v1h7v3H5v1h1v1h1v2H5v-1H4v-1H3V9H2V8H1V5h1V4h1V3h1V2h1z"/></svg></button><h1>Elige personaje</h1></header>
+  <div class="px panel"><div class="px">
+    <div class="elenco" id="elenco" role="group" aria-label="Personajes"></div>
+    <button class="px verde grande" data-ir="inicio">Listo</button>
+  </div></div>
+</main>
+
+<!-- 4. Partida -->
+<main class="pantalla" id="p-partida" hidden>
+  <header class="cab">
+    <button class="px cuadro" data-ir="inicio" aria-label="Salir al inicio"><svg viewBox="0 0 13 13" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 1h2v2H6v1H5v1h7v3H5v1h1v1h1v2H5v-1H4v-1H3V9H2V8H1V5h1V4h1V3h1V2h1z"/></svg></button>
+    <div class="cuenta" id="cuenta" aria-hidden="true"></div>
+    <p id="turno" role="status"></p>
+    <p class="quedan"><canvas data-zmd="cosa:zombi" aria-hidden="true"></canvas><span id="quedan"></span></p>
+  </header>
+  <div class="tablero" id="hueco"><canvas id="tablero" role="img" aria-label="Tablero de juego"></canvas></div>
+  <div class="mando" id="mando">
+    <button class="px" data-mueve="0,-1" aria-label="Izquierda">←</button><button class="px" data-mueve="-1,0" aria-label="Arriba">↑</button><button class="px" data-mueve="1,0" aria-label="Abajo">↓</button><button class="px" data-mueve="0,1" aria-label="Derecha">→</button><button class="px" data-mueve="0,0">Esperar</button>
+  </div>
+  <div class="px fin" id="fin" hidden><div class="px">
+    <p><b id="fin-titulo"></b><span id="fin-texto"></span></p>
+    <div><button class="px gris" data-ir="inicio">Cambiar de modo</button><button class="px verde" id="otra">Otra vez</button></div>
+  </div></div>
+</main>
+
+<!-- 5. Ajustes: se abre encima de cualquier pantalla -->
+<dialog id="ajustes" aria-label="Ajustes y ayuda">
+  <h1>Ajustes</h1>
+  <div class="px panel"><div class="px">
+    <div class="menu">
+      <button class="px" data-ficha="ayuda">Ayuda</button>
+      <button class="px" data-ficha="controles">Controles</button>
+      <button class="px" data-ficha="opciones">Opciones</button>
+      <i></i>
+      <button class="px verde" id="cerrar">Continuar</button>
+      <button class="px gris" id="reiniciar">Empezar de nuevo</button>
+      <button class="px gris" id="salir">Salir al inicio</button>
+    </div>
+    <div class="ficha" id="f-ayuda">
+      <ul>
+        <li><canvas data-zmd="cosa:zombi" aria-hidden="true"></canvas><div><h2>Zombis</h2><p>Avanzan cuando tú te mueves. Si chocan dos, queda uno.</p></div></li>
+        <li><canvas data-zmd="cosa:mina" aria-hidden="true"></canvas><div><h2>Minas</h2><p>Matan a quien las pise, también a los zombis.</p></div></li>
+        <li><canvas data-zmd="cosa:portal" aria-hidden="true"></canvas><div><h2>Portales</h2><p>Te llevan a una casilla libre al azar.</p></div></li>
+        <li><canvas data-zmd="cosa:tumba" aria-hidden="true"></canvas><div><h2>Pierdes</h2><p>Si te toca un zombi, lo pisas tú o pisas una mina.</p></div></li>
+      </ul>
+    </div>
+    <div class="ficha" id="f-controles" hidden>
+      <div class="fila"><span>Moverte</span><span><kbd class="px">←</kbd><kbd class="px">↑</kbd><kbd class="px">↓</kbd><kbd class="px">→</kbd></span></div>
+      <div class="fila"><span>También</span><span><kbd class="px">W</kbd><kbd class="px">A</kbd><kbd class="px">S</kbd><kbd class="px">D</kbd></span></div>
+      <div class="fila"><span>Esperar un turno</span><span><kbd class="px">Espacio</kbd></span></div>
+      <div class="fila"><span>Cambiar de vista</span><span><kbd class="px">C</kbd></span></div>
+      <div class="fila"><span>Abrir ajustes</span><span><kbd class="px">Esc</kbd></span></div>
+      <div class="fila"><span>En el móvil</span><span>Desliza el dedo o usa los botones</span></div>
+    </div>
+    <div class="ficha" id="f-opciones" hidden>
+      <div class="fila"><span>Sonido</span><button class="px inter" role="switch" data-op="sonido" aria-label="Sonido"><i class="px"></i></button></div>
+      <div class="fila"><label for="vol">Volumen</label><input type="range" id="vol" min="1" max="10"></div>
+      <div class="fila" id="fila-completa"><span>Pantalla completa</span><button class="px inter" role="switch" id="completa" aria-label="Pantalla completa"><i class="px"></i></button></div>
+      <div class="fila"><span>Temblor en las explosiones</span><button class="px inter" role="switch" data-op="temblor" aria-label="Temblor en las explosiones"><i class="px"></i></button></div>
+      <div class="fila"><span>Gestos de los zombis</span><button class="px inter" role="switch" data-op="gestos" aria-label="Gestos de los zombis"><i class="px"></i></button></div>
+    </div>
+  </div></div>
+</dialog>
+
+<script src="dibujos.js"></script>
+<script src="reglas.js"></script>
+<script src="juego.js"></script>
+</body>
+</html>

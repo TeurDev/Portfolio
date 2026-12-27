@@ -1,17 +1,21 @@
 ---
 titulo: Retro Z-MD
-resumen: Un juego de zombies por turnos que se juega en la consola.
+resumen: Un juego de zombies por turnos. Empezó en la consola y ahora se juega aquí.
 tipo: Juego
-tecnologias: [cpp]
+tecnologias: [cpp, javascript]
 destacado: false
 orden: 5
 logo: img/proyectos/retro-z-md.png
 arte: retro # portada animada
 fondoLogo: '#1E240C'
 enlaces:
-  - texto: Descargar para Windows
-    url: files/RetroZMD.exe
+  # La página de este juego es especial (src/pages/proyectos/retro-z-md.astro) y tiene sus propios botones;
+  # estos enlaces son los que salen en la lista de proyectos.
+  - texto: Jugar
+    url: proyectos/retro-z-md/#jugar
     principal: true
+  - texto: Descargar para Windows
+    url: proyectos/retro-z-md/#descargas
   - texto: Ver el código
     url: https://github.com/TeurDev/Retro-Z-MD
 
@@ -20,23 +24,25 @@ explicacionSencilla: >
   ellos también. Tienes que aguantar hasta que todos los zombies caigan en las
   minas sin que te atrapen.
 explicacionTecnica: >
-  Minijuego en C que se ejecuta en la consola, con estética retro. El jugador
-  elige la altura y la anchura del tablero. La S es el superviviente, las Z los
-  zombies, los * minas y los @ teletransportadores. La dificultad va del 1 al 10:
-  en el nivel 1 los zombies se mueven con un 10 % de probabilidad cada turno y en
-  el 10 persiguen al jugador en cada movimiento.
+  Nació como un minijuego en C para la consola: la S es el superviviente, las Z los
+  zombies, los * minas y los @ teletransportadores. La versión nueva para Windows
+  sigue en C, ahora con raylib, y la web usa las mismas reglas en JavaScript,
+  dibujadas en un canvas y sin servidor. La dificultad va del 1 al 10 y es la
+  probabilidad de que cada zombie se mueva en su turno, del 10 % al 100 %.
 
 pasos:
   - titulo: Eliges el tablero
-    texto: Decides el alto, el ancho y la dificultad de la partida.
+    texto: Decides el modo, el tamaño y la dificultad de la partida.
   - titulo: Te mueves
-    texto: Cada turno avanzas una casilla; los portales @ te teletransportan.
+    texto: Cada turno avanzas una casilla; los portales te teletransportan.
   - titulo: Los zombies te persiguen
     texto: Ganas cuando todos han caído en las minas y sigues vivo.
 
 ficha:
-  - campo: Plataforma
-    valor: Windows (consola)
+  - campo: Se juega en
+    valor: Navegador, móvil y Windows
+  - campo: Modos
+    valor: Aguantar 20 turnos o acabar con todos
   - campo: Dificultad
     valor: Ajustable del 1 al 10
 ---
