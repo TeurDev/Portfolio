@@ -28,9 +28,10 @@ const foto = await fotoSpotify();
       </span>
       <span class="case">
         <span class="spine"></span>
-        <a class="art" data-np-art href="https://open.spotify.com/" target="_blank" rel="noopener" tabindex="-1">
+        <!-- Al pulsar la carátula el CD se mueve: un saltito si suena, o sale un poco y vuelve si no -->
+        <span class="art" data-np-art>
           <img data-np-img alt="" width="72" height="72" decoding="async" />
-        </a>
+        </span>
       </span>
     </div>
     <div class="info">
@@ -67,7 +68,20 @@ const foto = await fotoSpotify();
     const cada = Math.max(15, Number(caja.dataset.every) || 30) * 1000;
     const $ = <T extends HTMLElement>(s: string) => caja.querySelector<T>(s)!;
     const img = $<HTMLImageElement>('[data-np-img]');
-    const art = $<HTMLAnchorElement>('[data-np-art]');
+    const art = $('[data-np-art]');
+    // Pulsar la carátula: si suena, el CD da un saltito; si no, sale un poco de la caja y vuelve a entrar
+    art.addEventListener('click', () => {
+      if (caja.dataset.cd === 'arriba') return; // el CD está en el menú
+      const clase = caja.dataset.status === 'playing' ? 'is-hop' : 'is-peek';
+      // también se quitan las de aterrizar y cambiar de canción, para que no se repitan al terminar
+      caja.classList.remove('is-hop', 'is-peek', 'is-landed', 'is-swap');
+      void caja.offsetWidth; // para que la animación empiece de nuevo si se pulsa seguido
+      caja.classList.add(clase);
+    });
+    caja.querySelector('.cd')!.addEventListener('animationend', (e) => {
+      const n = (e as AnimationEvent).animationName;
+      if (n.includes('cd-salta') || n.includes('cd-asoma')) caja.classList.remove('is-hop', 'is-peek');
+    });
     const deck = $('[data-np-deck]');
     const titulo = $<HTMLAnchorElement>('[data-np-title]');
     const artistas = $('[data-np-artists]');
@@ -166,7 +180,7 @@ const foto = await fotoSpotify();
 
       const url = enlaceSpotify(t.url);
       // Los enlaces nunca se quedan vacíos: si no hay enlace de la canción, van a Spotify
-      for (const a of [art, titulo, abrir]) a.href = url ?? 'https://open.spotify.com/';
+      for (const a of [titulo, abrir]) a.href = url ?? 'https://open.spotify.com/';
       if (t.image && t.image.startsWith('https://')) {
         if (img.src !== t.image) img.src = t.image;
         sacarColor(t.image);
@@ -842,6 +856,39 @@ const foto = await fotoSpotify();
   [data-status='playing'] .cd-spin {
     animation: spin 1.6s linear infinite;
   }
+  /* Al pulsar la carátula mientras suena: un saltito pequeño */
+  .np.is-hop .cd {
+    animation: cd-salta 0.5s var(--ease);
+  }
+  @keyframes cd-salta {
+    0%,
+    100% {
+      transform: translateX(var(--out)) translateY(0);
+    }
+    35% {
+      transform: translateX(var(--out)) translateY(-7px) scale(1.03);
+    }
+    65% {
+      transform: translateX(var(--out)) translateY(1px);
+    }
+    82% {
+      transform: translateX(var(--out)) translateY(-2px);
+    }
+  }
+  /* Al pulsarla sin sonar: el CD sale bastante (menos que cuando suena) y vuelve a entrar */
+  .np.is-peek .cd {
+    animation: cd-asoma 1.5s var(--ease);
+  }
+  @keyframes cd-asoma {
+    0%,
+    100% {
+      transform: translateX(var(--out));
+    }
+    30%,
+    62% {
+      transform: translateX(calc(var(--cd) * 0.42));
+    }
+  }
   @keyframes spin {
     to {
       transform: rotate(360deg);
@@ -858,6 +905,9 @@ const foto = await fotoSpotify();
     border-radius: 4px;
     overflow: hidden;
     background: var(--surf2);
+  }
+  .art {
+    cursor: pointer;
   }
   .art img {
     display: block;

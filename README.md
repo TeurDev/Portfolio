@@ -264,6 +264,15 @@ Todo esto está en `NowPlaying.astro` (parte "El CD que viaja") y el hueco del m
 - Normas de Spotify que ya cumple el widget y que no conviene tocar: el logo de Spotify al lado, que la canción
   y los artistas enlacen a Spotify y que la carátula no se recorte ni se tape.
 
+## Página "Hecho por mí" (oculta)
+- Está en `src/pages/hecho-por-mi.astro`. No se enlaza desde ninguna página de la web y lleva `noindex`, así que Google no la enseña.
+- Se llega desde el sello que pones en el pie de tus proyectos:
+  `https://teurdev.github.io/Portfolio/hecho-por-mi/?de=Pepeland&tipo=web`
+  - `de`: nombre del proyecto (sale en "Vienes de ..."). Si no lo pones, ese aviso no sale.
+  - `tipo`: `web`, `app`, `proyecto`, `extension` o `juego`. Cambia la frase ("Esta app la he hecho yo...").
+- En ordenador sale la tarjeta grande; en el móvil, las tarjetas en abanico y una barra fija abajo con el correo para copiar y "Escríbeme".
+- El código del sello (pastilla clara, oscura o solo texto) está en `extras/sello-teur-dev.html`: ábrelo en el navegador y pulsa "Copiar código".
+
 ## Logo y favicon (Teur DEV_)
 - El logo del menú es el texto de `site.marca` con un cursor azul que parpadea (`.cursor` en `Header.astro`).
 - El favicon es la T con el cursor. Con JavaScript, el cursor parpadea y los colores siguen el tema de la web
