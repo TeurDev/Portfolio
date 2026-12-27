@@ -4,6 +4,7 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PortadaProyecto from '../../components/PortadaProyecto.astro';
+import GaleriaProyecto from '../../components/GaleriaProyecto.astro';
 import TechIcon from '../../components/TechIcon.astro';
 import Icon from '../../components/Icon.astro';
 import { tecnologias } from '../../data/tecnologias';
@@ -101,29 +102,13 @@ const ficha = [
 
     {d.capturas.length > 0 && (
       <section class="block">
-        <h2 data-reveal>Así se ve</h2>
-        <div class="gallery">
-          {d.capturas.map((c, i) => (
-            <figure class={`shot shot--${c.formato}`} data-reveal style={`--i:${Math.min(i, 4)}`}>
-              <button type="button" class="shot-btn" data-shot={i} aria-label={`Ampliar: ${c.alt}`}>
-                <img src={url(c.src)} alt={c.alt} loading="lazy" />
-              </button>
-              {c.pie && <figcaption>{c.pie}</figcaption>}
-            </figure>
-          ))}
+        <div class="shots-head" data-reveal>
+          <h2>Así se ve</h2>
+          <span>{d.capturas.length} {d.capturas.length === 1 ? 'foto' : 'fotos'}</span>
         </div>
-        <dialog class="lightbox" data-lightbox aria-label="Captura ampliada">
-          <button type="button" class="lb-close" data-lb-close aria-label="Cerrar"><Icon name="close" size={22} /></button>
-          {d.capturas.length > 1 && (
-            <button type="button" class="lb-nav lb-prev" data-lb-prev aria-label="Anterior"><Icon name="arrow-left" size={22} /></button>
-            <button type="button" class="lb-nav lb-next" data-lb-next aria-label="Siguiente"><Icon name="arrow-right" size={22} /></button>
-          )}
-          <figure class="lb-figure">
-            <img data-lb-img alt="" />
-            <figcaption data-lb-caption></figcaption>
-          </figure>
-          <script is:inline type="application/json" data-lb-data set:html={JSON.stringify(d.capturas.map((c) => ({ src: url(c.src), alt: c.alt, pie: c.pie ?? '' })))} />
-        </dialog>
+        <div data-reveal>
+          <GaleriaProyecto capturas={d.capturas} />
+        </div>
       </section>
     )}
 
@@ -182,41 +167,6 @@ const ficha = [
 </BaseLayout>
 
 <script>
-  // Galería: al pulsar una captura se abre en grande
-  const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
-  if (dialog) {
-    const shots = JSON.parse(dialog.querySelector('[data-lb-data]')!.textContent || '[]') as {
-      src: string;
-      alt: string;
-      pie: string;
-    }[];
-    const img = dialog.querySelector<HTMLImageElement>('[data-lb-img]')!;
-    const cap = dialog.querySelector<HTMLElement>('[data-lb-caption]')!;
-    let current = 0;
-    const show = (i: number) => {
-      current = (i + shots.length) % shots.length;
-      img.src = shots[current].src;
-      img.alt = shots[current].alt;
-      cap.textContent = shots[current].pie;
-    };
-    document.querySelectorAll<HTMLButtonElement>('[data-shot]').forEach((b) =>
-      b.addEventListener('click', () => {
-        show(Number(b.dataset.shot));
-        dialog.showModal();
-      }),
-    );
-    dialog.querySelector('[data-lb-close]')?.addEventListener('click', () => dialog.close());
-    dialog.querySelector('[data-lb-prev]')?.addEventListener('click', () => show(current - 1));
-    dialog.querySelector('[data-lb-next]')?.addEventListener('click', () => show(current + 1));
-    dialog.addEventListener('click', (e) => {
-      if (e.target === dialog) dialog.close();
-    });
-    dialog.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft') show(current - 1);
-      if (e.key === 'ArrowRight') show(current + 1);
-    });
-  }
-
   // Interruptor "Explicación sencilla / Técnica"
   document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) =>
     btn.addEventListener('click', () => {
@@ -425,117 +375,14 @@ const ficha = [
   }
 
   /* Galería de capturas: las de móvil son estrechas y las anchas ocupan dos columnas */
-  .gallery {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-    gap: 20px;
-    align-items: start;
-  }
-  .shot {
-    margin: 0;
+  .shots-head {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
   }
-  .shot--ancho {
-    grid-column: span 2;
-  }
-  .shot-btn {
-    display: block;
-    width: 100%;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 20px;
-    overflow: hidden;
-    background: var(--surf);
-    cursor: zoom-in;
-    transition:
-      border-color 0.3s,
-      box-shadow 0.3s;
-  }
-  .shot-btn:hover {
-    border-color: var(--accent);
-    box-shadow: var(--card-shadow);
-  }
-  .shot-btn img {
-    width: 100%;
-    object-fit: cover;
-    transition: transform 0.5s var(--ease);
-  }
-  .shot--movil .shot-btn img {
-    aspect-ratio: 9 / 19.5;
-  }
-  .shot--ancho .shot-btn img {
-    aspect-ratio: 16 / 10;
-  }
-  .shot-btn:hover img {
-    transform: scale(1.03);
-  }
-  .shot figcaption {
-    font-size: 14px;
+  .shots-head span {
     color: var(--muted);
-  }
-  /* En el móvil, las capturas verticales van de dos en dos y las anchas ocupan todo */
-  @media (max-width: 560px) {
-    .gallery {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px 12px;
-    }
-  }
-
-  .lightbox {
-    width: min(1100px, 94vw);
-    max-height: 92vh;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    overflow: visible;
-  }
-  .lightbox::backdrop {
-    background: rgba(3, 6, 14, 0.82);
-    backdrop-filter: blur(6px);
-  }
-  .lb-figure {
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-  }
-  .lb-figure img {
-    max-width: 100%;
-    max-height: 82vh;
-    border-radius: 18px;
-    object-fit: contain;
-  }
-  .lb-figure figcaption {
-    color: #e7ecf8;
-    font-size: 15px;
-  }
-  .lb-close,
-  .lb-nav {
-    position: fixed;
-    width: 48px;
-    height: 48px;
-    display: grid;
-    place-items: center;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(12, 19, 38, 0.7);
-    color: #fff;
-    cursor: pointer;
-  }
-  .lb-close {
-    top: 20px;
-    right: 20px;
-  }
-  .lb-prev {
-    left: 20px;
-    top: 50%;
-  }
-  .lb-next {
-    right: 20px;
-    top: 50%;
   }
 
   .dev-box {

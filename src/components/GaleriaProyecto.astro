@@ -1,0 +1,646 @@
+---
+// Galería de capturas de un proyecto ("Así se ve") y visor a pantalla completa.
+// No salen todas de golpe: la última que se ve lleva un "+N" y abre el visor, donde están todas.
+//   Móvil:      una grande y dos pequeñas.
+//   Ordenador:  una grande y cuatro pequeñas.
+//   Solo fotos verticales (capturas de móvil): en fila, sin recortar.
+// En el visor: flechas del teclado o de la pantalla, miniaturas, deslizar a los lados para pasar y arriba o abajo para cerrar.
+import Icon from './Icon.astro';
+import { url } from '../utils/url';
+
+interface Props {
+  capturas: { src: string; alt: string; pie?: string; formato: 'ancho' | 'movil' }[];
+}
+const { capturas } = Astro.props;
+const total = capturas.length;
+const verticales = capturas.every((c) => c.formato === 'movil');
+
+// En la portada de la galería van primero las anchas (las verticales quedan recortadas en un cuadro ancho).
+// En el visor se respeta el orden del archivo del proyecto.
+const orden = capturas.map((c, i) => ({ ...c, i })).sort((a, b) => Number(a.formato === 'movil') - Number(b.formato === 'movil'));
+
+// Cuántas se ven. Si solo sobrara una, se enseña en vez de poner "+1".
+const caben = (n: number) => (total <= n + 1 ? total : n);
+const enMovil = caben(3);
+const enPc = caben(verticales ? 6 : 5);
+const visibles = orden.slice(0, Math.max(enMovil, enPc));
+---
+
+<div class={`galeria ${verticales ? 'galeria--verticales' : 'galeria--mosaico'}`} data-galeria data-movil={enMovil} data-pc={enPc}>
+  {visibles.map((c, k) => (
+    <button
+      type="button"
+      class:list={['foto', `foto--${c.formato}`, { 'no-movil': k >= enMovil, 'no-pc': k >= enPc }]}
+      data-foto={c.i}
+      aria-label={`Ampliar: ${c.alt}`}
+    >
+      <img src={url(c.src)} alt={c.alt} loading="lazy" />
+      {k === enMovil - 1 && total > enMovil && <span class="mas mas--movil" aria-hidden="true"><b>+{total - enMovil}</b>fotos más</span>}
+      {k === enPc - 1 && total > enPc && <span class="mas mas--pc" aria-hidden="true"><b>+{total - enPc}</b>fotos más</span>}
+    </button>
+  ))}
+</div>
+
+<dialog class="visor" aria-label="Fotos del proyecto" data-visor>
+  <div class="v-fondo" data-v-fondo></div>
+  <div class="v-cab" data-v-ui>
+    <span aria-live="polite"><span data-v-num>1</span> de {total}</span>
+    <button type="button" class="v-cerrar" aria-label="Cerrar" data-v-cerrar autofocus><Icon name="close" size={22} /></button>
+  </div>
+  <div class="v-escena" data-v-escena>
+    <div class="v-pista" data-v-pista>
+      {capturas.map((c) => (
+        <div class="v-hueco"><img data-src={url(c.src)} alt={c.alt} draggable="false" /></div>
+      ))}
+    </div>
+  </div>
+  <div class="v-pie" data-v-ui>
+    <p class="v-texto" data-v-texto></p>
+    {total > 1 && (
+      <Fragment>
+        <div class="v-minis" data-v-minis>
+          {capturas.map((c, i) => (
+            <button type="button" aria-label={`Foto ${i + 1}: ${c.alt}`} data-pie={c.pie ?? ''} data-v-mini><img data-src={url(c.src)} alt="" /></button>
+          ))}
+        </div>
+        <div class="v-flechas">
+          <button type="button" class="v-ant" aria-label="Foto anterior" data-v-ant><Icon name="arrow-left" size={24} /></button>
+          <span class="v-ayuda">Desliza a los lados para pasar.<br />Arriba o abajo, para cerrar.</span>
+          <button type="button" class="v-sig" aria-label="Foto siguiente" data-v-sig><Icon name="arrow-right" size={24} /></button>
+        </div>
+      </Fragment>
+    )}
+  </div>
+</dialog>
+
+<script>
+  const visor = document.querySelector<HTMLDialogElement>('[data-visor]');
+  if (visor) {
+    const $ = <T extends HTMLElement>(s: string) => visor.querySelector<T>(s)!;
+    const fondo = $('[data-v-fondo]');
+    const escena = $('[data-v-escena]');
+    const pista = $('[data-v-pista]');
+    const ui = [...visor.querySelectorAll<HTMLElement>('[data-v-ui]')];
+    const huecos = [...pista.children] as HTMLElement[];
+    const minis = [...visor.querySelectorAll<HTMLButtonElement>('[data-v-mini]')];
+    const ant = visor.querySelector<HTMLButtonElement>('[data-v-ant]');
+    const sig = visor.querySelector<HTMLButtonElement>('[data-v-sig]');
+    const total = huecos.length;
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+    let actual = 0;
+    let cerrando = false;
+
+    // Las fotos grandes se cargan solo cuando hacen falta: la que se ve y las de al lado
+    const cargar = (el?: Element) => {
+      const img = el?.querySelector<HTMLImageElement>('img[data-src]');
+      if (!img) return;
+      img.src = img.dataset.src!;
+      img.removeAttribute('data-src');
+    };
+    const colocar = (dx = 0, animar = true) => {
+      pista.style.transition = animar && !quieto.matches ? '' : 'none';
+      pista.style.transform = `translateX(calc(${-actual * 100}% + ${dx}px))`;
+    };
+    const ir = (i: number, animar = true) => {
+      actual = Math.max(0, Math.min(total - 1, i));
+      [actual, actual + 1, actual - 1].forEach((k) => cargar(huecos[k]));
+      colocar(0, animar);
+      huecos.forEach((h, k) => (h.inert = k !== actual));
+      $('[data-v-num]').textContent = String(actual + 1);
+      $('[data-v-texto]').textContent = minis[actual]?.dataset.pie ?? '';
+      minis.forEach((m, k) => (k === actual ? m.setAttribute('aria-current', 'true') : m.removeAttribute('aria-current')));
+      const tira = visor.querySelector<HTMLElement>('[data-v-minis]');
+      const m = minis[actual];
+      tira?.scrollTo({ left: m.offsetLeft - (tira.clientWidth - m.offsetWidth) / 2, behavior: animar && !quieto.matches ? 'smooth' : 'auto' });
+      ant?.toggleAttribute('data-tope', actual === 0);
+      sig?.toggleAttribute('data-tope', actual === total - 1);
+    };
+
+    const opacidad = (v: number | null) => [fondo, ...ui].forEach((e) => (e.style.opacity = v === null ? '' : String(v)));
+    let origen: HTMLElement | null = null;
+    const abrir = (i: number, desde: HTMLElement) => {
+      origen = desde;
+      cerrando = false;
+      minis.forEach(cargar);
+      escena.style.cssText = '';
+      opacidad(null);
+      visor.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      ir(i, false);
+    };
+    const cerrar = (dir = 1) => {
+      if (cerrando) return;
+      cerrando = true;
+      const fin = () => {
+        visor.close();
+        document.documentElement.style.overflow = '';
+        origen?.focus({ preventScroll: true });
+      };
+      if (quieto.matches) return fin();
+      escena.style.transition = 'transform 0.24s ease-in';
+      escena.style.transform = `translateY(${dir * 100}vh)`;
+      visor.classList.add('se-va');
+      opacidad(0);
+      setTimeout(() => {
+        visor.classList.remove('se-va');
+        fin();
+      }, 240);
+    };
+
+    document.querySelectorAll<HTMLButtonElement>('[data-foto]').forEach((b) => b.addEventListener('click', () => abrir(Number(b.dataset.foto), b)));
+    $('[data-v-cerrar]').addEventListener('click', () => cerrar());
+    ant?.addEventListener('click', () => ir(actual - 1));
+    sig?.addEventListener('click', () => ir(actual + 1));
+    minis.forEach((m, i) => m.addEventListener('click', () => ir(i)));
+    visor.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      cerrar();
+    });
+    visor.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') ir(actual - 1);
+      if (e.key === 'ArrowRight') ir(actual + 1);
+    });
+
+    // ───── Deslizar ───── (el primer movimiento decide si es a los lados o arriba/abajo)
+    let o: { x: number; y: number; t: number; id: number; eje: 'x' | 'y' | null } | null = null;
+    escena.addEventListener('pointerdown', (e) => {
+      if (cerrando || o || e.button !== 0) return;
+      o = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId, eje: null };
+      escena.setPointerCapture(e.pointerId);
+    });
+    escena.addEventListener('pointermove', (e) => {
+      if (!o || e.pointerId !== o.id) return;
+      const dx = e.clientX - o.x;
+      const dy = e.clientY - o.y;
+      if (!o.eje && Math.max(Math.abs(dx), Math.abs(dy)) > 8) o.eje = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (o.eje === 'x') {
+        const tope = (actual === 0 && dx > 0) || (actual === total - 1 && dx < 0);
+        colocar(tope ? dx * 0.3 : dx, false);
+      } else if (o.eje === 'y') {
+        escena.style.transition = 'none';
+        escena.style.transform = `translateY(${dy}px)`;
+        opacidad(Math.max(0.25, 1 - Math.abs(dy) / 420));
+      }
+    });
+    const soltar = (e: PointerEvent) => {
+      if (!o || e.pointerId !== o.id) return;
+      const dx = e.clientX - o.x;
+      const dy = e.clientY - o.y;
+      const rapido = e.timeStamp - o.t < 260; // un gesto rápido cuenta aunque sea corto
+      const { eje } = o;
+      o = null;
+      if (e.type === 'pointercancel') {
+        colocar();
+        escena.style.cssText = '';
+        opacidad(null);
+      } else if (eje === 'x') {
+        const minimo = rapido ? 24 : 60;
+        ir(actual + (dx < -minimo ? 1 : dx > minimo ? -1 : 0));
+      } else if (eje === 'y') {
+        if (Math.abs(dy) > (rapido ? 40 : 100)) return cerrar(dy > 0 ? 1 : -1);
+        escena.style.cssText = '';
+        opacidad(null);
+      } else if (e.pointerType === 'mouse' && !fuera(e)) {
+        return;
+      } else if (fuera(e)) cerrar(); // tocar fuera de la foto también cierra
+    };
+    const fuera = (e: PointerEvent) => {
+      const r = huecos[actual].querySelector('img')!.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    escena.addEventListener('pointerup', soltar);
+    escena.addEventListener('pointercancel', soltar);
+  }
+</script>
+
+<style>
+  /* ───── Lo que se ve en la ficha ───── */
+  .galeria {
+    display: grid;
+    gap: 14px;
+  }
+  .foto {
+    position: relative;
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--surf);
+    color: inherit;
+    font: inherit;
+    cursor: zoom-in;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 0.3s,
+      box-shadow 0.3s;
+  }
+  .foto img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    transition: transform 0.5s var(--ease);
+  }
+  .galeria--mosaico .foto--movil img {
+    object-position: 50% 42%;
+  }
+  @media (hover: hover) {
+    .foto:hover {
+      border-color: var(--accent);
+      box-shadow: var(--card-shadow);
+    }
+    .foto:hover img {
+      transform: scale(1.03);
+    }
+  }
+  .foto:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .mas {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: rgba(5, 10, 24, 0.64);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .mas b {
+    font-size: 36px;
+    line-height: 1;
+    font-weight: 760;
+    letter-spacing: -0.03em;
+  }
+
+  /* Ordenador: una grande y hasta cuatro pequeñas. Con menos fotos, el hueco se reparte */
+  .galeria--mosaico {
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    aspect-ratio: 1100 / 370;
+  }
+  .galeria--mosaico .foto:first-child {
+    grid-row: 1 / 3;
+  }
+  .galeria--mosaico[data-pc='4'] .foto:nth-child(2),
+  .galeria--mosaico[data-pc='3'] .foto:not(:first-child) {
+    grid-column: 2 / 4;
+  }
+  .galeria--mosaico[data-pc='6'] {
+    grid-template-columns: repeat(3, 1fr);
+    aspect-ratio: 1100 / 460;
+  }
+  .galeria--mosaico[data-pc='6'] .foto:first-child {
+    grid-row: auto;
+  }
+  .galeria--mosaico[data-pc='2'],
+  .galeria--mosaico[data-pc='1'] {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-template-rows: none;
+    aspect-ratio: auto;
+  }
+  .galeria--mosaico[data-pc='2'] {
+    grid-template-columns: 1fr 1fr;
+  }
+  .galeria--mosaico[data-pc='2'] .foto,
+  .galeria--mosaico[data-pc='1'] .foto {
+    grid-row: auto;
+    aspect-ratio: 16 / 10;
+  }
+  .galeria--verticales {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .galeria--verticales .foto {
+    aspect-ratio: 9 / 19;
+  }
+  .mas--movil {
+    display: none;
+  }
+  @media (min-width: 761px) {
+    .no-pc {
+      display: none;
+    }
+  }
+
+  /* Móvil: una grande y dos pequeñas (o tres verticales) */
+  @media (max-width: 760px) {
+    .no-movil {
+      display: none;
+    }
+    .mas--pc {
+      display: none;
+    }
+    .mas--movil {
+      display: flex;
+    }
+    .galeria.galeria--mosaico {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: none;
+      aspect-ratio: auto;
+      gap: 10px;
+    }
+    .galeria.galeria--mosaico .foto {
+      grid-row: auto;
+      grid-column: span 3;
+      aspect-ratio: 1;
+      border-radius: 18px;
+    }
+    .galeria.galeria--mosaico .foto:first-child {
+      grid-column: 1 / -1;
+      aspect-ratio: 16 / 10;
+    }
+    .galeria.galeria--mosaico[data-movil='4'] .foto:not(:first-child) {
+      grid-column: span 2;
+    }
+    .galeria.galeria--mosaico[data-movil='2'] .foto {
+      grid-column: 1 / -1;
+      aspect-ratio: 16 / 10;
+    }
+    .galeria--verticales {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .galeria--verticales[data-movil='4'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .galeria--verticales .foto {
+      border-radius: 16px;
+    }
+    .mas b {
+      font-size: 32px;
+    }
+  }
+
+  /* ───── Visor ───── */
+  .visor {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: transparent;
+    color: #e7ecf8;
+  }
+  .visor[open] {
+    display: flex;
+    flex-direction: column;
+    animation: aparece 0.25s;
+  }
+  .visor::backdrop {
+    background: transparent;
+  }
+  @keyframes aparece {
+    from {
+      opacity: 0;
+    }
+  }
+  .visor button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .visor button:focus-visible {
+    outline: 3px solid #5b8dff;
+    outline-offset: 2px;
+  }
+  .v-fondo {
+    position: absolute;
+    inset: 0;
+    background: #050912;
+  }
+  .visor.se-va .v-fondo,
+  .visor.se-va .v-cab,
+  .visor.se-va .v-pie {
+    transition: opacity 0.22s;
+  }
+  .v-cab {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(12px + env(safe-area-inset-top)) 12px 6px 22px;
+    font-weight: 650;
+  }
+  .v-cerrar {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .v-escena {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    transition: transform 0.26s ease-out;
+  }
+  .v-escena:active {
+    cursor: grabbing;
+  }
+  .v-pista {
+    display: flex;
+    height: 100%;
+    transition: transform 0.38s var(--ease);
+  }
+  .v-hueco {
+    flex: none;
+    width: 100%;
+    height: 100%;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .v-hueco img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 16px;
+    object-fit: contain;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+  .v-pie {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 8px 14px calc(20px + env(safe-area-inset-bottom));
+  }
+  .v-texto {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.35;
+    color: inherit;
+  }
+  .v-minis {
+    position: relative;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .v-minis::before,
+  .v-minis::after {
+    content: '';
+    margin: auto;
+  }
+  .v-minis::-webkit-scrollbar {
+    display: none;
+  }
+  .v-minis button {
+    flex: none;
+    width: 40px;
+    height: 44px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.08);
+    opacity: 0.5;
+    transition: opacity 0.2s;
+  }
+  .v-minis button[aria-current] {
+    border-color: #fff;
+    opacity: 1;
+  }
+  .v-minis button:focus-visible {
+    outline-offset: -3px;
+    opacity: 1;
+  }
+  .v-minis img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  .v-flechas {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .v-flechas button {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    transition:
+      background 0.2s,
+      opacity 0.2s;
+  }
+  .v-flechas .v-sig {
+    border-color: #5b8dff;
+    background: #5b8dff;
+    color: #050a18;
+  }
+  .v-flechas button[data-tope] {
+    opacity: 0.35;
+  }
+  .v-ayuda {
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.35;
+    color: #97a3c2;
+  }
+
+  /* Ordenador: flechas a los lados y miniaturas más grandes */
+  @media (min-width: 761px) {
+    .v-hueco {
+      padding: 8px 110px;
+    }
+    .v-texto {
+      min-height: 28px;
+    }
+    .v-minis {
+      gap: 8px;
+    }
+    .v-minis button {
+      width: 84px;
+      height: 58px;
+    }
+    .v-ayuda {
+      display: none;
+    }
+    .v-flechas button {
+      position: fixed;
+      top: 50%;
+      width: 60px;
+      height: 60px;
+      margin-top: -60px;
+    }
+    .v-flechas .v-ant {
+      left: 28px;
+    }
+    .v-flechas .v-sig {
+      right: 28px;
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+    }
+    .v-flechas button:not([data-tope]):hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  }
+  /* Móvil tumbado: se quita lo que no es imprescindible para dejar sitio a la foto */
+  @media (max-height: 520px) {
+    .v-minis,
+    .v-texto,
+    .v-ayuda {
+      display: none;
+    }
+    .v-flechas button {
+      position: fixed;
+      top: 50%;
+      margin-top: -28px;
+    }
+    .v-flechas .v-ant {
+      left: 12px;
+    }
+    .v-flechas .v-sig {
+      right: 12px;
+    }
+    .v-pie {
+      padding: 0 0 8px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .visor[open],
+    .v-pista,
+    .v-escena {
+      animation: none;
+      transition: none;
+    }
+  }
+</style>

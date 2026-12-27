@@ -169,6 +169,10 @@ El logo de React Native es el mismo átomo que el de React.
   tienen un destello que los cruza; se lo puedes poner a cualquier enlace añadiéndole la clase `shine`
   (lo llevan también las tarjetas de Contacto). El color del destello se cambia con `--shine-color`.
 - **Iconos de "Lo que sé"**: al pulsar uno da un destello azul que se va solo, y sale su nombre en una etiqueta.
+- **Filtro de Proyectos** (`src/components/FiltroTecnologias.astro`): las que salen siempre a la vista se eligen en
+  `destacadasFiltro`, en `src/data/tecnologias.ts`. El resto va en "Más tecnologías" (ordenador) o en la hoja (móvil).
+- **Galería** (`src/components/GaleriaProyecto.astro`): enseña unas pocas capturas y un "+N" con las demás. Si todas son
+  `formato: movil` van en fila sin recortar. En el visor se pasa deslizando a los lados y se cierra deslizando arriba o abajo.
 - **Todas las tecnologías (móvil)**: la hoja sube desde abajo; se cierra con la X, tocando fuera,
   con Esc o simplemente siguiendo hacia abajo por la página.
 - Quien tenga activado "reducir movimiento" en su sistema ve la web sin animaciones.

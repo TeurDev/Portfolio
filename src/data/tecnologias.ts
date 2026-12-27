@@ -44,6 +44,10 @@ export type IdTecnologia = keyof typeof tecnologias;
 
 export const idsTecnologias = Object.keys(tecnologias) as [IdTecnologia, ...IdTecnologia[]];
 
+// Filtro de la página Proyectos: estas salen siempre a la vista, al lado de "Todas". Pon 3 (en el móvil van de dos en dos).
+// Las demás están en "Más tecnologías". Si ningún proyecto usa una de estas, no sale.
+export const destacadasFiltro: IdTecnologia[] = ['cpp', 'typescript', 'esp32'];
+
 // Columnas de la sección "Lo que sé" (en este orden).
 export const categorias: { nombre: string; tecnologias: IdTecnologia[] }[] = [
   { nombre: 'Lenguajes', tecnologias: ['cpp', 'java', 'javascript', 'typescript'] },

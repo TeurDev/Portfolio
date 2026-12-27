@@ -28,7 +28,7 @@ const foto = await fotoSpotify();
       </span>
       <span class="case">
         <span class="spine"></span>
-        <!-- Al pulsar la carátula el CD da un saltito (si está parado, antes sale de la caja). Con el ratón encima, asoma -->
+        <!-- Al pulsar la carátula el CD da un saltito. Sin música, con el ratón encima, asoma -->
         <span class="art" data-np-art>
           <img data-np-img alt="" width="72" height="72" decoding="async" />
         </span>
@@ -69,18 +69,16 @@ const foto = await fotoSpotify();
     const $ = <T extends HTMLElement>(s: string) => caja.querySelector<T>(s)!;
     const img = $<HTMLImageElement>('[data-np-img]');
     const art = $('[data-np-art]');
-    // Pulsar la carátula: si suena, el CD da un saltito; si no, sale de la caja, da el saltito y vuelve a entrar
+    // Pulsar la carátula: el CD da un saltito rápido, suene o no. Si se pulsa muchas veces seguidas, salta cada vez
     art.addEventListener('click', () => {
       if (caja.dataset.cd === 'arriba') return; // el CD está en el menú
-      const clase = caja.dataset.status === 'playing' ? 'is-hop' : 'is-peek';
       // también se quitan las de aterrizar y cambiar de canción, para que no se repitan al terminar
-      caja.classList.remove('is-hop', 'is-peek', 'is-landed', 'is-swap');
+      caja.classList.remove('is-hop', 'is-landed', 'is-swap');
       void caja.offsetWidth; // para que la animación empiece de nuevo si se pulsa seguido
-      caja.classList.add(clase);
+      caja.classList.add('is-hop');
     });
     caja.querySelector('.cd')!.addEventListener('animationend', (e) => {
-      const n = (e as AnimationEvent).animationName;
-      if (n.includes('cd-salta') || n.includes('cd-asoma')) caja.classList.remove('is-hop', 'is-peek');
+      if ((e as AnimationEvent).animationName.includes('cd-salta')) caja.classList.remove('is-hop');
     });
     const deck = $('[data-np-deck]');
     const titulo = $<HTMLAnchorElement>('[data-np-title]');
@@ -856,22 +854,22 @@ const foto = await fotoSpotify();
   [data-status='playing'] .cd-spin {
     animation: spin 1.6s linear infinite;
   }
-  /* Al pulsar la carátula mientras suena: un saltito pequeño */
+  /* Al pulsar la carátula: un saltito rápido, desde donde esté el CD */
   .np.is-hop .cd {
-    animation: cd-salta 0.5s var(--ease);
+    animation: cd-salta 0.3s cubic-bezier(0.3, 0.6, 0.4, 1);
   }
   @keyframes cd-salta {
     0%,
     100% {
-      transform: translateX(var(--out)) translateY(0);
+      transform: translateX(var(--out));
     }
-    35% {
-      transform: translateX(var(--out)) translateY(-7px) scale(1.03);
+    38% {
+      transform: translateX(var(--out)) translateY(-9px) scale(1.03);
     }
-    65% {
+    72% {
       transform: translateX(var(--out)) translateY(1px);
     }
-    82% {
+    86% {
       transform: translateX(var(--out)) translateY(-2px);
     }
   }
@@ -879,32 +877,6 @@ const foto = await fotoSpotify();
   @media (hover: hover) {
     .np:not([data-status='playing']) .deck:hover {
       --out: calc(var(--cd) * 0.24);
-    }
-  }
-  /* Al pulsarla sin sonar: el CD sale más, da el mismo saltito que cuando suena y vuelve */
-  .np.is-peek .cd {
-    animation: cd-asoma 1.5s linear;
-  }
-  @keyframes cd-asoma {
-    0%,
-    100% {
-      transform: translateX(var(--out));
-      animation-timing-function: var(--ease);
-    }
-    28%,
-    68% {
-      transform: translateX(calc(var(--cd) * 0.48)) translateY(0);
-      animation-timing-function: var(--ease);
-    }
-    41% {
-      transform: translateX(calc(var(--cd) * 0.48)) translateY(-7px) scale(1.03);
-      animation-timing-function: ease-in;
-    }
-    52% {
-      transform: translateX(calc(var(--cd) * 0.48)) translateY(1px);
-    }
-    58% {
-      transform: translateX(calc(var(--cd) * 0.48)) translateY(-2px);
     }
   }
   @keyframes spin {

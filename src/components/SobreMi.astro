@@ -160,6 +160,40 @@ const grupos = otras.length ? [...columnas, { nombre: 'Otras', tecnologias: otra
     tip.classList.remove('is-on');
   };
 
+  // Con el dedo, el nombre sale en un globo normal pegado al icono. No usa popover ni depende de qué diga
+  // el navegador sobre el clic: en el iPhone la otra etiqueta no llegaba a salir.
+  const sinRaton = matchMedia('(hover: none)');
+  let conDedo = false;
+  let globo: HTMLElement | null = null;
+  let globoDe: HTMLElement | null = null;
+  let globoReloj = 0;
+  const quitarGlobo = () => {
+    clearTimeout(globoReloj);
+    globo?.remove();
+    globo = globoDe = null;
+  };
+  const mostrarGlobo = (tile: HTMLElement) => {
+    const repetido = globoDe === tile;
+    quitarGlobo();
+    if (repetido) return; // tocar otra vez el mismo lo quita
+    hideTip();
+    globo = document.createElement('span');
+    globo.className = 'globo';
+    globo.setAttribute('aria-hidden', 'true'); // el botón ya tiene su nombre para lectores de pantalla
+    globo.textContent = tile.dataset.name ?? '';
+    tile.parentElement!.append(globo);
+    globoDe = tile;
+    // Que no se salga por los lados de la pantalla
+    const r = globo.getBoundingClientRect();
+    const mover = r.left < 8 ? 8 - r.left : r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0;
+    globo.style.setProperty('--mover', `${mover}px`);
+    globoReloj = window.setTimeout(quitarGlobo, 2600);
+  };
+  document.addEventListener('pointerdown', (e) => {
+    conDedo = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (globo && !(e.target as HTMLElement).closest('.tile')) quitarGlobo();
+  });
+
   document.querySelectorAll<HTMLButtonElement>('.tile').forEach((tile) => {
     tile.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse') showTip(tile);
@@ -176,13 +210,16 @@ const grupos = otras.length ? [...columnas, { nombre: 'Otras', tecnologias: otra
       tile.classList.remove('is-flash');
       void tile.offsetWidth;
       tile.classList.add('is-flash');
-      // En el móvil (o con teclado) la etiqueta sale al tocar y se esconde sola
-      if ((e as PointerEvent).pointerType !== 'mouse') showTip(tile, true);
+      if (conDedo || sinRaton.matches) mostrarGlobo(tile);
+      else if ((e as PointerEvent).pointerType !== 'mouse') showTip(tile, true); // teclado
     });
     tile.addEventListener('animationend', () => tile.classList.remove('is-flash'));
   });
   window.addEventListener('scroll', () => tipFor && hideTip(), { passive: true });
-  document.getElementById('todas-tecnologias')?.addEventListener('toggle', hideTip);
+  document.getElementById('todas-tecnologias')?.addEventListener('toggle', () => {
+    hideTip();
+    quitarGlobo();
+  });
 
   // Desplegable "Otras tecnologías que uso"
   const moreBtn = document.querySelector<HTMLButtonElement>('[data-more-btn]');
@@ -333,6 +370,46 @@ const grupos = otras.length ? [...columnas, { nombre: 'Otras', tecnologias: otra
     25% {
       transform: scale(1.15);
       filter: drop-shadow(0 0 12px var(--glow)) saturate(1.2);
+    }
+  }
+
+  /* Globo con el nombre al tocar con el dedo (lo crea el script, por eso es :global) */
+  .skills li,
+  .sheet li {
+    position: relative;
+  }
+  :global(.globo) {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: calc(100% + 7px);
+    width: max-content;
+    padding: 7px 13px;
+    border-radius: 12px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 14px;
+    line-height: 1.3;
+    font-weight: 650;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(calc(-50% + var(--mover, 0px)));
+    animation: globo 0.22s var(--ease);
+  }
+  :global(.globo)::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - var(--mover, 0px));
+    top: 100%;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top-color: var(--text);
+    border-bottom: 0;
+  }
+  @keyframes globo {
+    from {
+      opacity: 0;
+      translate: 0 6px;
     }
   }
 

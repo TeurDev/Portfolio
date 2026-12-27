@@ -1,0 +1,633 @@
+---
+// Filtro por tecnología de la página Proyectos.
+// Siempre se ven "Todas" y las que elijas en `destacadasFiltro` (src/data/tecnologias.ts). El resto está en un panel
+// con buscador y por grupos: en ordenador se abre debajo del botón; en el móvil es una hoja que sube desde abajo.
+// Cuando cambia la selección avisa con el evento "filtro" (detail = ids elegidos) y la página enseña los proyectos.
+import TechIcon from './TechIcon.astro';
+import Icon from './Icon.astro';
+import { tecnologias, categorias, destacadasFiltro, type IdTecnologia } from '../data/tecnologias';
+
+interface Props {
+  /** Las tecnologías de cada proyecto */
+  proyectos: IdTecnologia[][];
+}
+const { proyectos } = Astro.props;
+const cuantos = (id: IdTecnologia) => proyectos.filter((p) => p.includes(id)).length;
+const usadas = [...new Set(proyectos.flat())];
+const fijas = destacadasFiltro.filter((id) => usadas.includes(id));
+// Las que no estén en ninguna categoría salen en "Otras", para que no se pierda ninguna
+const enCategoria = categorias.flatMap((c) => c.tecnologias);
+const grupos = [...categorias, { nombre: 'Otras', tecnologias: usadas.filter((id) => !enCategoria.includes(id)) }]
+  .map((c) => ({ ...c, tecnologias: c.tecnologias.filter((id) => usadas.includes(id)) }))
+  .filter((c) => c.tecnologias.length > 0);
+const resto = usadas.length - fijas.length;
+---
+
+<div class="filtro" data-filtro data-proyectos={JSON.stringify(proyectos)}>
+  <div class="fijas" role="group" aria-label="Filtrar por tecnología">
+    <button class="chip chip--todas is-on" type="button" aria-pressed="true" data-todas>Todas</button>
+    {fijas.map((id) => (
+      <button class="chip" type="button" aria-pressed="false" data-tec={id}>
+        <span class="ico"><TechIcon id={id} size={20} /></span>{tecnologias[id].nombre}
+      </button>
+    ))}
+    <!-- Ordenador: aquí aparecen las que elijas en el panel -->
+    {usadas.filter((id) => !fijas.includes(id)).map((id) => (
+      <button class="chip chip--extra is-on" type="button" aria-label={`Quitar ${tecnologias[id].nombre}`} data-extra={id} hidden>
+        <span class="ico"><TechIcon id={id} size={20} /></span>{tecnologias[id].nombre}<Icon name="close" size={14} />
+      </button>
+    ))}
+    {resto > 0 && (
+      <button class="mas" type="button" aria-haspopup="dialog" aria-expanded="false" data-abrir>
+        Más tecnologías <span class="num">{resto}</span>
+      </button>
+    )}
+  </div>
+
+  <!-- Móvil: barra que dice qué has elegido y abre la hoja -->
+  <div class="barra">
+    <button class="barra-abrir" type="button" aria-haspopup="dialog" aria-expanded="false" data-abrir>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>
+      <span class="barra-texto" data-resumen>Todas las tecnologías</span>
+      <span class="barra-num" data-total>{usadas.length}</span>
+      <svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+    <button class="barra-quitar" type="button" aria-label="Quitar el filtro" data-borrar hidden><Icon name="close" size={18} /></button>
+  </div>
+
+  <dialog class="panel" aria-labelledby="titulo-filtro" data-panel-filtro>
+    <div class="cab" data-cab>
+      <span class="asa" aria-hidden="true"></span>
+      <h2 id="titulo-filtro" tabindex="-1" autofocus>Elige tecnologías</h2>
+      <button class="cerrar" type="button" aria-label="Cerrar" data-cerrar><Icon name="close" size={22} /></button>
+    </div>
+    <label class="buscar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+      <input type="text" placeholder="Busca una tecnología" aria-label="Busca una tecnología" autocomplete="off" spellcheck="false" data-buscar />
+    </label>
+    <div class="grupos">
+      {grupos.map((g) => (
+        <div class="grupo" role="group" aria-label={g.nombre} data-grupo>
+          <span class="grupo-nombre">{g.nombre}</span>
+          <div class="grupo-chips">
+            {g.tecnologias.map((id) => (
+              <button class="chip" type="button" aria-pressed="false" data-tec={id} data-nombre={tecnologias[id].nombre}>
+                <span class="ico"><TechIcon id={id} size={20} /></span>{tecnologias[id].nombre}
+                <span class="cuenta">{cuantos(id)}<span class="visually-hidden"> {cuantos(id) === 1 ? 'proyecto' : 'proyectos'}</span></span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p class="nada" data-nada hidden>No la he usado en ningún proyecto todavía.</p>
+    </div>
+    <div class="pie">
+      <button class="borrar" type="button" data-borrar>Borrar</button>
+      <button class="ver" type="button" data-cerrar data-ver>Ver {proyectos.length} proyectos</button>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  const raiz = document.querySelector<HTMLElement>('[data-filtro]');
+  if (raiz) {
+    const $$ = <T extends HTMLElement>(s: string) => [...raiz.querySelectorAll<T>(s)];
+    const proyectos = JSON.parse(raiz.dataset.proyectos!) as string[][];
+    const panel = raiz.querySelector<HTMLDialogElement>('[data-panel-filtro]')!;
+    const abridores = $$<HTMLButtonElement>('[data-abrir]');
+    const buscar = raiz.querySelector<HTMLInputElement>('[data-buscar]')!;
+    const enPanel = $$<HTMLButtonElement>('[data-nombre]');
+    const nombres = new Map(enPanel.map((b) => [b.dataset.tec!, b.dataset.nombre!]));
+    const movil = matchMedia('(max-width: 760px)');
+    const sel = new Set<string>();
+
+    // ───── Selección ─────
+    const pintar = () => {
+      const nada = sel.size === 0;
+      $$('[data-tec]').forEach((b) => {
+        const on = sel.has(b.dataset.tec!);
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      $$('[data-extra]').forEach((b) => (b.hidden = !sel.has(b.dataset.extra!)));
+      const todas = raiz.querySelector<HTMLElement>('[data-todas]')!;
+      todas.classList.toggle('is-on', nada);
+      todas.setAttribute('aria-pressed', String(nada));
+      raiz.querySelector('[data-resumen]')!.textContent = nada ? 'Todas las tecnologías' : [...sel].map((s) => nombres.get(s)).join(', ');
+      raiz.querySelector<HTMLElement>('[data-total]')!.hidden = !nada;
+      raiz.querySelector<HTMLElement>('.barra-quitar')!.hidden = nada;
+      const n = nada ? proyectos.length : proyectos.filter((p) => p.some((t) => sel.has(t))).length;
+      raiz.querySelector('[data-ver]')!.textContent = `Ver ${n} ${n === 1 ? 'proyecto' : 'proyectos'}`;
+    };
+    const avisar = () => {
+      pintar();
+      raiz.dispatchEvent(new CustomEvent('filtro', { detail: [...sel] }));
+    };
+    raiz.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tec], [data-extra], [data-todas], [data-borrar]');
+      if (!b) return;
+      const id = b.dataset.tec ?? b.dataset.extra;
+      if (!id) sel.clear();
+      else if (sel.has(id)) sel.delete(id);
+      else sel.add(id);
+      avisar();
+    });
+
+    // ───── Buscador (sin importar mayúsculas ni tildes) ─────
+    const llano = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const filtrarLista = () => {
+      const q = llano(buscar.value);
+      enPanel.forEach((b) => (b.hidden = !llano(b.dataset.nombre!).includes(q)));
+      let alguno = false;
+      $$('[data-grupo]').forEach((g) => {
+        g.hidden = !g.querySelector('[data-nombre]:not([hidden])');
+        alguno ||= !g.hidden;
+      });
+      raiz.querySelector<HTMLElement>('[data-nada]')!.hidden = alguno;
+    };
+    buscar.addEventListener('input', filtrarLista);
+
+    // ───── Abrir y cerrar ─────
+    let quien: HTMLElement | null = null;
+    let reloj = 0;
+    const abrir = (b: HTMLElement) => {
+      if (panel.open) return cerrar();
+      clearTimeout(reloj);
+      panel.classList.remove('se-va');
+      quien = b;
+      if (movil.matches) {
+        panel.showModal();
+        document.documentElement.style.overflow = 'hidden'; // que no se mueva la página de detrás
+      } else {
+        panel.show();
+        buscar.focus({ preventScroll: true });
+      }
+      abridores.forEach((a) => a.setAttribute('aria-expanded', 'true'));
+    };
+    const cerrar = (deGolpe = false) => {
+      if (!panel.open || panel.classList.contains('se-va')) return;
+      abridores.forEach((a) => a.setAttribute('aria-expanded', 'false'));
+      const fin = () => {
+        panel.classList.remove('se-va');
+        panel.style.transform = '';
+        panel.close();
+        document.documentElement.style.overflow = '';
+        buscar.value = '';
+        filtrarLista();
+        quien?.focus({ preventScroll: true });
+      };
+      if (deGolpe) return fin();
+      panel.classList.add('se-va');
+      reloj = window.setTimeout(fin, 220);
+    };
+    abridores.forEach((b) => b.addEventListener('click', () => abrir(b)));
+    $$('[data-cerrar]').forEach((b) => b.addEventListener('click', () => cerrar()));
+    panel.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      cerrar();
+    });
+    raiz.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && panel.open && !movil.matches) cerrar();
+    });
+    // Pulsar fuera lo cierra
+    document.addEventListener('pointerdown', (e) => {
+      if (!panel.open || abridores.some((a) => a.contains(e.target as Node))) return;
+      const r = panel.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+        // En ordenador, los botones de fuera (Todas, C...) se pueden usar sin que se cierre
+        if (movil.matches || !raiz.contains(e.target as Node)) cerrar();
+      }
+    });
+    movil.addEventListener('change', () => cerrar(true));
+
+    // Móvil: arrastrar la cabecera hacia abajo cierra la hoja
+    const cab = raiz.querySelector<HTMLElement>('[data-cab]')!;
+    let y0: number | null = null;
+    cab.addEventListener('pointerdown', (e) => {
+      if (movil.matches && !(e.target as HTMLElement).closest('button')) {
+        y0 = e.clientY;
+        cab.setPointerCapture(e.pointerId);
+      }
+    });
+    cab.addEventListener('pointermove', (e) => {
+      if (y0 !== null) panel.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`;
+    });
+    const soltar = (e: PointerEvent) => {
+      if (y0 === null) return;
+      const d = e.clientY - y0;
+      y0 = null;
+      if (d > 70) cerrar();
+      else panel.style.transform = '';
+    };
+    cab.addEventListener('pointerup', soltar);
+    cab.addEventListener('pointercancel', soltar);
+  }
+</script>
+
+<style>
+  .filtro {
+    position: relative;
+    z-index: 5;
+    margin-top: 12px;
+  }
+  .filtro button {
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .filtro [hidden] {
+    display: none !important;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .fijas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .filtro .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 15px 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surf);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background 0.25s,
+      border-color 0.25s,
+      color 0.25s;
+  }
+  .filtro .chip--todas {
+    justify-content: center;
+    padding: 0 18px;
+  }
+  .filtro .chip:hover {
+    border-color: var(--accent);
+  }
+  .filtro .chip.is-on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  /* El icono lleva su propio fondo para que se vea también con el botón en azul */
+  .ico {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--surf);
+  }
+  .filtro .mas {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 14px 0 16px;
+    border-radius: 999px;
+    border: 1px dashed color-mix(in srgb, var(--accent) 60%, var(--line));
+    background: transparent;
+    color: var(--link);
+    font-size: 15px;
+    font-weight: 650;
+    transition:
+      background 0.25s,
+      border-color 0.25s;
+  }
+  .filtro .mas:hover,
+  .filtro .mas[aria-expanded='true'] {
+    border-color: var(--accent);
+    background: var(--surf);
+  }
+  .num {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 13px;
+  }
+  .barra {
+    display: none;
+  }
+
+  /* ───── Panel (ordenador): debajo de los botones ───── */
+  .panel {
+    position: absolute;
+    inset: calc(100% + 12px) 0 auto auto;
+    width: min(660px, 100%);
+    margin: 0;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--surf);
+    color: var(--text);
+    box-shadow: 0 30px 70px -20px rgba(3, 6, 14, 0.5);
+  }
+  .panel[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    animation: baja 0.3s var(--ease);
+  }
+  .panel.se-va {
+    animation: baja 0.2s ease-in reverse forwards;
+  }
+  @keyframes baja {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+  .cab {
+    display: none;
+  }
+  .buscar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 50px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    background: var(--surf2);
+    color: var(--muted);
+  }
+  .buscar:focus-within {
+    border-color: var(--accent);
+  }
+  .buscar input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px; /* con menos, el iPhone hace zoom al escribir */
+  }
+  .buscar input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .grupos {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: min(56vh, 520px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0 -6px;
+    padding: 2px 6px;
+  }
+  .grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .grupo-nombre {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .grupo-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cuenta {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--surf2);
+    color: var(--text);
+    font-size: 13px;
+    text-align: center;
+  }
+  .nada {
+    color: var(--muted);
+  }
+  .pie {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .pie button {
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .pie .borrar:hover {
+    border-color: var(--accent);
+  }
+  .pie .ver {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  /* ───── Móvil: botones bajos y anchos, de dos en dos, y la barra que abre la hoja ───── */
+  @media (max-width: 760px) {
+    .fijas {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .fijas .chip {
+      justify-content: center;
+      padding: 0 10px;
+      border-radius: 14px;
+    }
+    .fijas .chip--extra,
+    .filtro .mas {
+      display: none;
+    }
+    .barra {
+      display: flex;
+      align-items: center;
+      position: relative;
+      margin-top: 8px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--surf);
+    }
+    .barra-abrir {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 54px;
+      padding: 0 14px 0 16px;
+      border: 0;
+      border-radius: inherit;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px !important;
+      font-weight: 650 !important;
+      text-align: left;
+    }
+    .barra-texto {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* Con algo elegido, sitio para la X */
+    .barra:has(.barra-quitar:not([hidden])) .barra-texto {
+      margin-right: 40px;
+    }
+    .barra-num {
+      padding: 1px 9px;
+      border-radius: 999px;
+      background: var(--surf2);
+      font-size: 14px;
+    }
+    .barra svg {
+      flex: none;
+    }
+    .barra-quitar {
+      position: absolute;
+      right: 42px;
+      top: 0;
+      width: 44px;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .panel {
+      position: fixed;
+      inset: auto 0 0 0;
+      width: 100%;
+      max-width: 640px;
+      height: min(82dvh, 700px);
+      max-height: none;
+      margin: 0 auto;
+      padding: 0 0 env(safe-area-inset-bottom);
+      border-bottom: 0;
+      border-radius: 28px 28px 0 0;
+      background: var(--bg);
+      box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.4);
+    }
+    .panel[open] {
+      gap: 0;
+      animation: sube 0.42s var(--ease);
+    }
+    .panel.se-va {
+      transition: transform 0.22s ease-in;
+      transform: translateY(100%) !important;
+      animation: none;
+    }
+    .panel::backdrop {
+      background: rgba(3, 6, 14, 0.5);
+      animation: velo 0.3s;
+    }
+    .panel.se-va::backdrop {
+      background: transparent;
+      transition: background 0.22s;
+    }
+    @keyframes sube {
+      from {
+        transform: translateY(100%);
+      }
+    }
+    @keyframes velo {
+      from {
+        background: rgba(3, 6, 14, 0);
+      }
+    }
+    .cab {
+      position: relative;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 12px 8px 20px;
+      touch-action: none;
+    }
+    .asa {
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      width: 44px;
+      height: 5px;
+      margin-left: -22px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--muted) 45%, transparent);
+    }
+    .cab h2 {
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      font-weight: 750;
+      outline: 0;
+    }
+    .cerrar {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+    }
+    .buscar {
+      margin: 0 20px 14px;
+    }
+    .grupos {
+      flex: 1;
+      max-height: none;
+      gap: 20px;
+      margin: 0;
+      padding: 4px 20px 22px;
+    }
+    .pie {
+      flex: none;
+      padding: 14px 20px 18px;
+      background: var(--surf);
+    }
+    .pie button {
+      min-height: 52px;
+      font-size: 16px;
+    }
+    .pie .ver {
+      flex: 1;
+      font-size: 17px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel,
+    .panel::backdrop {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>

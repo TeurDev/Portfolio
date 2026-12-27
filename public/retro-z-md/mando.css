@@ -1,0 +1,110 @@
+/* Mando del móvil: en vertical, la partida se convierte en una consola portátil de 8 bits.
+   Solo afecta a la pantalla de la partida en vertical; se carga después de juego.css. */
+:root {
+  --disco: polygon(59.65% 0%, 59.65% 1.754%, 66.67% 1.754%, 66.67% 3.509%, 70.18% 3.509%, 70.18% 5.263%, 73.68% 5.263%, 73.68% 7.018%, 77.19% 7.018%, 77.19% 8.772%, 78.95% 8.772%, 78.95% 10.53%, 82.46% 10.53%, 82.46% 12.28%, 84.21% 12.28%, 84.21% 14.04%, 85.96% 14.04%, 85.96% 15.79%, 87.72% 15.79%, 87.72% 17.54%, 89.47% 17.54%, 89.47% 21.05%, 91.23% 21.05%, 91.23% 22.81%, 92.98% 22.81%, 92.98% 26.32%, 94.74% 26.32%, 94.74% 29.82%, 96.49% 29.82%, 96.49% 33.33%, 98.25% 33.33%, 98.25% 40.35%, 100% 40.35%, 100% 59.65%, 98.25% 59.65%, 98.25% 66.67%, 96.49% 66.67%, 96.49% 70.18%, 94.74% 70.18%, 94.74% 73.68%, 92.98% 73.68%, 92.98% 77.19%, 91.23% 77.19%, 91.23% 78.95%, 89.47% 78.95%, 89.47% 82.46%, 87.72% 82.46%, 87.72% 84.21%, 85.96% 84.21%, 85.96% 85.96%, 84.21% 85.96%, 84.21% 87.72%, 82.46% 87.72%, 82.46% 89.47%, 78.95% 89.47%, 78.95% 91.23%, 77.19% 91.23%, 77.19% 92.98%, 73.68% 92.98%, 73.68% 94.74%, 70.18% 94.74%, 70.18% 96.49%, 66.67% 96.49%, 66.67% 98.25%, 59.65% 98.25%, 59.65% 100%, 40.35% 100%, 40.35% 98.25%, 33.33% 98.25%, 33.33% 96.49%, 29.82% 96.49%, 29.82% 94.74%, 26.32% 94.74%, 26.32% 92.98%, 22.81% 92.98%, 22.81% 91.23%, 21.05% 91.23%, 21.05% 89.47%, 17.54% 89.47%, 17.54% 87.72%, 15.79% 87.72%, 15.79% 85.96%, 14.04% 85.96%, 14.04% 84.21%, 12.28% 84.21%, 12.28% 82.46%, 10.53% 82.46%, 10.53% 78.95%, 8.772% 78.95%, 8.772% 77.19%, 7.018% 77.19%, 7.018% 73.68%, 5.263% 73.68%, 5.263% 70.18%, 3.509% 70.18%, 3.509% 66.67%, 1.754% 66.67%, 1.754% 59.65%, 0% 59.65%, 0% 40.35%, 1.754% 40.35%, 1.754% 33.33%, 3.509% 33.33%, 3.509% 29.82%, 5.263% 29.82%, 5.263% 26.32%, 7.018% 26.32%, 7.018% 22.81%, 8.772% 22.81%, 8.772% 21.05%, 10.53% 21.05%, 10.53% 17.54%, 12.28% 17.54%, 12.28% 15.79%, 14.04% 15.79%, 14.04% 14.04%, 15.79% 14.04%, 15.79% 12.28%, 17.54% 12.28%, 17.54% 10.53%, 21.05% 10.53%, 21.05% 8.772%, 22.81% 8.772%, 22.81% 7.018%, 26.32% 7.018%, 26.32% 5.263%, 29.82% 5.263%, 29.82% 3.509%, 33.33% 3.509%, 33.33% 1.754%, 40.35% 1.754%, 40.35% 0%);
+  --disco-chico: polygon(63.64% 0%, 63.64% 4.545%, 77.27% 4.545%, 77.27% 9.091%, 81.82% 9.091%, 81.82% 13.64%, 86.36% 13.64%, 86.36% 18.18%, 90.91% 18.18%, 90.91% 22.73%, 95.45% 22.73%, 95.45% 36.36%, 100% 36.36%, 100% 63.64%, 95.45% 63.64%, 95.45% 77.27%, 90.91% 77.27%, 90.91% 81.82%, 86.36% 81.82%, 86.36% 86.36%, 81.82% 86.36%, 81.82% 90.91%, 77.27% 90.91%, 77.27% 95.45%, 63.64% 95.45%, 63.64% 100%, 36.36% 100%, 36.36% 95.45%, 22.73% 95.45%, 22.73% 90.91%, 18.18% 90.91%, 18.18% 86.36%, 13.64% 86.36%, 13.64% 81.82%, 9.091% 81.82%, 9.091% 77.27%, 4.545% 77.27%, 4.545% 63.64%, 0% 63.64%, 0% 36.36%, 4.545% 36.36%, 4.545% 22.73%, 9.091% 22.73%, 9.091% 18.18%, 13.64% 18.18%, 13.64% 13.64%, 18.18% 13.64%, 18.18% 9.091%, 22.73% 9.091%, 22.73% 4.545%, 36.36% 4.545%, 36.36% 0%);
+}
+#mando i { display: block; }
+
+@media (max-aspect-ratio: 1/1) {
+  /* Carcasa */
+  body[data-pantalla='partida'] { background: #7d8c42; }
+  #p-partida:not([hidden]) {
+    --d: min(14.25rem, 33vh); /* tamaño de la rueda */
+    display: grid;
+    grid-template: 4.9rem auto minmax(0, 1fr) auto auto / auto auto auto 1fr;
+    column-gap: 0.75rem;
+    padding: 0 0.75rem;
+  }
+  /* La cabecera se reparte: el botón de volver queda fuera y los marcadores, dentro de la pantalla */
+  #p-partida .cab { display: contents; }
+  #p-partida .cab::after { display: none; }
+  #p-partida .cab > .cuadro { grid-area: 1 / 1 / 2 / -1; align-self: center; }
+  #p-partida .cuenta { grid-area: 2 / 1; align-self: center; margin-left: 1.25rem; }
+  #turno { grid-area: 2 / 2; align-self: center; }
+  #p-partida .quedan { grid-area: 2 / 3; margin: 0.6rem 0 0.2rem; }
+  .cuenta[hidden] ~ .quedan { margin-left: 0 !important; }
+
+  /* Marco de la pantalla y su letrero */
+  #p-partida::before {
+    content: '';
+    grid-area: 2 / 1 / 5 / -1;
+    background: #23280f;
+    clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+  }
+  #p-partida::after {
+    content: 'Retro Z-MD';
+    grid-area: 4 / 1 / 5 / -1;
+    padding: 0.35rem 0 0.7rem 2.2rem;
+    background: linear-gradient(#ff6a5e, #ff6a5e) 1rem 0.75rem / 0.5rem 0.5rem no-repeat;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: #cfd4b0;
+  }
+  #p-partida .tablero { grid-area: 3 / 1 / 4 / -1; margin: 0.25rem 0.5rem; }
+  #p-partida .cab > *, #p-partida .tablero, #p-partida::after { position: relative; }
+  #p-partida .fin { bottom: calc(var(--d) + 6.4rem); z-index: 3; }
+
+  /* Rueda */
+  #mando {
+    grid-area: 5 / 1 / 6 / -1;
+    position: relative;
+    padding: 1.6rem 0 2.1rem;
+    touch-action: none;
+  }
+  /* Rejilla del altavoz */
+  #mando::after {
+    content: '';
+    position: absolute;
+    right: 0.4rem;
+    bottom: 1.4rem;
+    width: 36px;
+    height: 36px;
+    background: conic-gradient(from 90deg at 6px 6px, #0000 90deg, #0000 270deg, #55632a 0) 0 0 / 12px 12px;
+  }
+  .rueda { position: relative; width: var(--d); height: var(--d); transition: translate 0.12s steps(2); }
+  .rueda > i { position: absolute; inset: 0; clip-path: var(--disco); }
+  #mando .r-hueco { inset: -5.3%; background: linear-gradient(#68763a 45%, #8d9c50 55%); }
+  #mando .r-sombra { translate: 0 5.3%; background: #0c0f05; }
+  #mando .r-aro { background: #12150a; }
+  #mando .r-brillo { inset: 1.75%; background: #7d8f3f; }
+  .r-cara { position: absolute; inset: 3.5% 1.75% 0; clip-path: var(--disco); background: #12150a; }
+  #mando .r-pozo { inset: 28.95%; bottom: 25.4%; background: #12150a; clip-path: var(--disco-chico); }
+  #mando .r-canto { inset: 30.7%; background: #7da01c; clip-path: var(--disco-chico); }
+
+  #mando button { position: absolute; min-width: 0; padding: 0; touch-action: none; -webkit-touch-callout: none; }
+  .r-cara button { inset: 1.4%; width: auto; height: auto; background: #3a4319; color: #f3f6df; }
+  .r-cara svg { position: absolute; left: 50%; top: 50%; width: 19.5%; translate: -50% -50%; }
+  .r-cara .arriba { clip-path: polygon(50% 50%, 0 0, 100% 0); translate: 0 -1.4%; --x: 0; --y: -1; }
+  .r-cara .derecha { clip-path: polygon(50% 50%, 100% 0, 100% 100%); translate: 1.4% 0; --x: 1; --y: 0; }
+  .r-cara .abajo { clip-path: polygon(50% 50%, 100% 100%, 0 100%); translate: 0 1.4%; --x: 0; --y: 1; }
+  .r-cara .izquierda { clip-path: polygon(50% 50%, 0 100%, 0 0); translate: -1.4% 0; --x: -1; --y: 0; }
+  .arriba svg { top: 15.5%; }
+  .derecha svg { left: 84.5%; rotate: 90deg; }
+  .abajo svg { top: 84.5%; rotate: 180deg; }
+  .izquierda svg { left: 15.5%; rotate: 270deg; }
+  /* Las flechas empujan un poco hacia su lado; al pulsar, salen disparadas y vuelven a entrar */
+  .r-cara svg { animation: empuja 1.8s steps(1) infinite; }
+  .r-cara .pulsada { background: #c8f53c; color: #14180a; }
+  .r-cara .pulsada svg, .r-cara .suelta svg { animation: dispara 0.3s steps(6); }
+  .rueda[data-hacia='arriba'] { translate: 0 -3px; }
+  .rueda[data-hacia='abajo'] { translate: 0 3px; }
+  .rueda[data-hacia='izquierda'] { translate: -3px 0; }
+  .rueda[data-hacia='derecha'] { translate: 3px 0; }
+
+  #mando .esperar { inset: 30.7%; top: 27.2%; bottom: 34.2%; width: auto; height: auto; background: #c8f53c; clip-path: var(--disco-chico); }
+  #mando .esperar.pulsada { translate: 0 6%; }
+  .esperar canvas { width: 75%; height: 75%; margin: auto; }
+}
+@keyframes empuja {
+  0%, 100% { translate: -50% -50%; }
+  72%, 90% { translate: calc(-50% + var(--x) * 0.19rem) calc(-50% + var(--y) * 0.19rem); }
+  81% { translate: calc(-50% + var(--x) * 0.38rem) calc(-50% + var(--y) * 0.38rem); }
+}
+@keyframes dispara {
+  0% { translate: -50% -50%; }
+  49% { translate: calc(-50% + var(--x) * 2.4rem) calc(-50% + var(--y) * 2.4rem); opacity: 1; }
+  50% { translate: calc(-50% - var(--x) * 2rem) calc(-50% - var(--y) * 2rem); opacity: 0; }
+  51% { opacity: 1; }
+  100% { translate: -50% -50%; }
+}

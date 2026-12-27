@@ -8,6 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181e0e'/%3E%3Cpath d='M11 15h30v9H30.500v25h-9V24H11z' fill='%23eef3da'/%3E%3Crect x='37' y='42' width='17' height='7' rx='2.500' fill='%23c8f03c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="juego.css">
+<link rel="stylesheet" href="mando.css">
 </head>
 <body data-pantalla="inicio">
 
@@ -74,8 +75,20 @@
     <p class="quedan"><canvas data-zmd="cosa:zombi" aria-hidden="true"></canvas><span id="quedan"></span></p>
   </header>
   <div class="tablero" id="hueco"><canvas id="tablero" role="img" aria-label="Tablero de juego"></canvas></div>
+  <!-- Mando del móvil. Su aspecto está en mando.css y sus animaciones en mando.js -->
   <div class="mando" id="mando">
-    <button class="px" data-mueve="0,-1" aria-label="Izquierda">←</button><button class="px" data-mueve="-1,0" aria-label="Arriba">↑</button><button class="px" data-mueve="1,0" aria-label="Abajo">↓</button><button class="px" data-mueve="0,1" aria-label="Derecha">→</button><button class="px" data-mueve="0,0">Esperar</button>
+    <svg width="0" height="0" aria-hidden="true"><symbol id="flecha" viewBox="0 0 11 10"><g fill="currentColor" shape-rendering="crispEdges"><rect x="5" y="0" width="1" height="1"/><rect x="4" y="1" width="3" height="1"/><rect x="3" y="2" width="5" height="1"/><rect x="2" y="3" width="7" height="1"/><rect x="1" y="4" width="9" height="1"/><rect x="0" y="5" width="3" height="1" opacity=".5"/><rect x="4" y="5" width="3" height="1"/><rect x="8" y="5" width="3" height="1" opacity=".5"/><rect x="4" y="6" width="3" height="1"/><rect x="4" y="7" width="3" height="1"/><rect x="4" y="8" width="3" height="1"/><rect x="4" y="9" width="3" height="1" opacity=".5"/></g></symbol></svg>
+    <div class="rueda">
+      <i class="r-hueco"></i><i class="r-sombra"></i><i class="r-aro"></i><i class="r-brillo"></i>
+      <div class="r-cara">
+      <button class="arriba" data-mueve="-1,0" aria-label="Arriba"><svg viewBox="0 0 11 10" aria-hidden="true"><use href="#flecha"/></svg></button>
+      <button class="derecha" data-mueve="0,1" aria-label="Derecha"><svg viewBox="0 0 11 10" aria-hidden="true"><use href="#flecha"/></svg></button>
+      <button class="abajo" data-mueve="1,0" aria-label="Abajo"><svg viewBox="0 0 11 10" aria-hidden="true"><use href="#flecha"/></svg></button>
+      <button class="izquierda" data-mueve="0,-1" aria-label="Izquierda"><svg viewBox="0 0 11 10" aria-hidden="true"><use href="#flecha"/></svg></button>
+      </div>
+      <i class="r-pozo"></i><i class="r-canto"></i>
+      <button class="esperar" data-mueve="0,0" aria-label="Esperar un turno"><canvas id="arena" width="22" height="22" aria-hidden="true"></canvas></button>
+    </div>
   </div>
   <div class="px fin" id="fin" hidden><div class="px">
     <p><b id="fin-titulo"></b><span id="fin-texto"></span></p>
@@ -125,5 +138,6 @@
 <script src="dibujos.js"></script>
 <script src="reglas.js"></script>
 <script src="juego.js"></script>
+<script src="mando.js"></script>
 </body>
 </html>

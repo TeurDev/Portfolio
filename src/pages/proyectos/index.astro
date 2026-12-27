@@ -1,20 +1,19 @@
 ---
 // Página con TODOS los proyectos y el filtro por tecnología.
-// Los botones del filtro se crean solos con las tecnologías que usan tus proyectos.
+// El filtro es src/components/FiltroTecnologias.astro y se crea solo con las tecnologías que usan tus proyectos.
 // Se ven POR_PAGINA proyectos cada vez; si hay más (con o sin filtro) salen las flechas para pasar de página.
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PortadaProyecto from '../../components/PortadaProyecto.astro';
 import TechIcon from '../../components/TechIcon.astro';
-import { tecnologias, idsTecnologias, type IdTecnologia } from '../../data/tecnologias';
+import FiltroTecnologias from '../../components/FiltroTecnologias.astro';
+import { tecnologias } from '../../data/tecnologias';
 import Icon from '../../components/Icon.astro';
 import { url, enlace } from '../../utils/url';
 
 const POR_PAGINA = 4; // si lo cambias, cámbialo también en el <script> de abajo
 
 const proyectos = (await getCollection('proyectos')).sort((a, b) => a.data.orden - b.data.orden);
-const usadas = new Set<IdTecnologia>(proyectos.flatMap((p) => p.data.tecnologias));
-const filtro = idsTecnologias.filter((id) => usadas.has(id));
 ---
 
 <BaseLayout title="Proyectos" description="Todos los proyectos de Jorge Eugenio, con las tecnologías que usa cada uno.">
@@ -24,15 +23,7 @@ const filtro = idsTecnologias.filter((id) => usadas.has(id));
       <p>Todo lo que he hecho hasta ahora. Elige una o varias tecnologías para ver en qué proyectos las he usado.</p>
     </header>
 
-    <div class="filters" role="group" aria-label="Filtrar por tecnología" data-reveal style="--i:1">
-      <button class="chip is-on" type="button" aria-pressed="true" data-all>Todas</button>
-      {filtro.map((id) => (
-        <button class="chip" type="button" aria-pressed="false" data-tech={id}>
-          <TechIcon id={id} size={22} />
-          {tecnologias[id].nombre}
-        </button>
-      ))}
-    </div>
+    <FiltroTecnologias proyectos={proyectos.map((p) => p.data.tecnologias)} />
     <p class="result" aria-live="polite" data-result>Mostrando los {proyectos.length} proyectos.</p>
 
     <!-- Aquí no hay animación al bajar: todo se ve desde el principio para que se note que hay más -->
@@ -54,7 +45,7 @@ const filtro = idsTecnologias.filter((id) => usadas.has(id));
             <p>{p.data.resumen}</p>
             <ul class="techs" aria-label="Hecho con">
               {p.data.tecnologias.map((id) => (
-                <li data-chip={id}>
+                <li data-chip={id} data-nombre-tec={tecnologias[id].nombre}>
                   <TechIcon id={id} size={20} />
                   {tecnologias[id].nombre}
                 </li>
@@ -85,14 +76,12 @@ const filtro = idsTecnologias.filter((id) => usadas.has(id));
 
 <script>
   const nombres: Record<string, string> = {};
-  document.querySelectorAll<HTMLButtonElement>('[data-tech]').forEach((b) => {
-    nombres[b.dataset.tech!] = b.textContent!.trim();
+  document.querySelectorAll<HTMLElement>('[data-nombre-tec]').forEach((li) => {
+    nombres[li.dataset.chip!] = li.dataset.nombreTec!;
   });
-  const chips = document.querySelectorAll<HTMLButtonElement>('[data-tech]');
-  const all = document.querySelector<HTMLButtonElement>('[data-all]')!;
   const rows = document.querySelectorAll<HTMLElement>('[data-project]');
   const result = document.querySelector<HTMLElement>('[data-result]')!;
-  const sel = new Set<string>();
+  let sel = new Set<string>();
   const POR_PAGINA = 4;
   let pagina = 0;
   const list = document.querySelector<HTMLElement>('[data-list]')!;
@@ -102,14 +91,6 @@ const filtro = idsTecnologias.filter((id) => usadas.has(id));
   const nums = pager.querySelector<HTMLElement>('[data-nums]')!;
 
   const render = () => {
-    chips.forEach((c) => {
-      const on = sel.has(c.dataset.tech!);
-      c.classList.toggle('is-on', on);
-      c.setAttribute('aria-pressed', String(on));
-    });
-    all.classList.toggle('is-on', sel.size === 0);
-    all.setAttribute('aria-pressed', String(sel.size === 0));
-
     const coinciden = [...rows].filter((row) => {
       const techs = row.dataset.techs!.split(' ');
       return sel.size === 0 || techs.some((t) => sel.has(t));
@@ -171,17 +152,9 @@ const filtro = idsTecnologias.filter((id) => usadas.has(id));
   next.addEventListener('click', () => irA(pagina + 1));
   render();
 
-  chips.forEach((c) =>
-    c.addEventListener('click', () => {
-      const id = c.dataset.tech!;
-      if (sel.has(id)) sel.delete(id);
-      else sel.add(id);
-      pagina = 0;
-      render();
-    }),
-  );
-  all.addEventListener('click', () => {
-    sel.clear();
+  // El filtro avisa cada vez que cambia lo elegido
+  document.querySelector('[data-filtro]')!.addEventListener('filtro', (e) => {
+    sel = new Set((e as CustomEvent<string[]>).detail);
     pagina = 0;
     render();
   });
@@ -211,42 +184,6 @@ const filtro = idsTecnologias.filter((id) => usadas.has(id));
   .head p {
     font-size: 20px;
     color: var(--muted);
-  }
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 12px;
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 16px 0 12px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--surf);
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-      background 0.25s,
-      border-color 0.25s,
-      color 0.25s;
-  }
-  .chip[data-all] {
-    padding: 0 18px;
-  }
-  .chip:hover {
-    border-color: var(--accent);
-  }
-  .chip.is-on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
   }
   .result {
     color: var(--muted);
