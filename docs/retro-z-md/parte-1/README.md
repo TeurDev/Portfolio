@@ -104,7 +104,9 @@ Ningún muro toca el borde del mapa, así que siempre se puede rodear.
 
 ### La alarma
 
-Suena y parpadea **el coche que tengas más cerca**, con las luces en su sitio.
+Suena y parpadea **el coche que tengas más cerca**, con las luces en su sitio. Se oye a **9 casillas**, más que una explosión, y el círculo naranja marca hasta dónde llega. Los zombis que estén dentro van a mirar junto al coche, así que toca correr o esconderse.
+
+![La alarma atrae a los zombis](img/alarma-zombis.gif)
 
 ![Alarma en las tres carreteras](img/alarma.gif)
 

@@ -242,6 +242,7 @@ function choca(n, ch, e, t, o) {
         n.alarma = t + 2600;
         n.alCoche = c;
         sirena(n);
+        n.llama(c[1], c[2] - 12);
       }
     }
   });
@@ -365,6 +366,31 @@ class Nivel {
       }
     }
     return null;
+  }
+  llama(x, y) {
+    // la alarma suena desde el coche: los zombis van a la casilla libre mas cercana a el
+    const ci = y / T - 1.5,
+      cj = x / T - 1.5,
+      t = performance.now();
+    let c = null,
+      m = 1e9;
+    this.m.forEach((f, i) =>
+      f.forEach((_, j) => {
+        const d = Math.hypot(i - ci, j - cj);
+        if (d < m && !this.tapa(i, j)) {
+          m = d;
+          c = { i, j };
+        }
+      }),
+    );
+    for (let q = 0; q < 4; q++) this.ondas.push({ i: ci, j: cj, r: OIDO.alarma, t: t + q * 650, sin: 1 });
+    for (const z of this.zs)
+      if (Math.hypot(z.i - ci, z.j - cj) <= OIDO.alarma && z.e !== 'ataca') {
+        z.e = 'busca';
+        z.o = c;
+        z.v = 0;
+      }
+    this.pinta2();
   }
   ruido(i, j, r) {
     this.ondas.push({ i, j, r, t: performance.now() + 60 });
@@ -934,6 +960,19 @@ class Nivel {
     g.fillStyle = n;
     g.fillRect(this.cam[0] - 2, this.cam[1] - 2, w + 4, h + 4);
     // ondas del ruido, encima de la oscuridad para que se lean bien
+    if (this.alarma > t) {
+      const [, cx, cy] = this.alCoche,
+        R = OIDO.alarma * T,
+        v = tope((this.alarma - t) / 400) * tope((2600 - this.alarma + t) / 200),
+        N = Math.round(R * 0.7);
+      g.globalAlpha = v * 0.85;
+      for (let a = 0; a < N; a++) {
+        if (a % 3 === 2) continue;
+        const u = (a / N) * 2 * PI + t / 9000;
+        p(g, '#ffb84a', cx + Math.cos(u) * R, cy - 12 + S(u) * R, 2, 2);
+      }
+      g.globalAlpha = 1;
+    } // hasta donde llega la alarma
     this.ondas = this.ondas.filter((o) => t - o.t < 750);
     for (const o of this.ondas) {
       const q = tope((t - o.t) / 600),
@@ -943,13 +982,13 @@ class Nivel {
         const r = (q - e) * o.r * T;
         if (r <= 2) continue;
         g.globalAlpha = (1 - q) * 0.9;
-        for (let a = 0; a < 2 * PI; a += 5 / r) p(g, '#f6ffd0', x + Math.cos(a) * r, y + S(a) * r, 2, 2);
+        for (let a = 0; a < 2 * PI; a += 5 / r) p(g, o.sin ? '#ffd98a' : '#f6ffd0', x + Math.cos(a) * r, y + S(a) * r, 2, 2);
         g.globalAlpha = 1;
       }
     }
     for (const o of this.ondas) {
       const q = tope((t - o.t) / 320);
-      if (q >= 1) continue;
+      if (q >= 1 || o.sin) continue;
       const x = (o.j + 1.5) * T,
         y = (o.i + 0.6) * T;
       for (const [a, b] of [

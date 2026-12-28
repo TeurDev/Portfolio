@@ -3,7 +3,7 @@
 // Parte 1 (sigilo), decima vuelta. Opciones en [data-sg]: data-muro, data-arte, data-alerta, data-radio, data-coger (1 a 3).
 const T = 16;
 const VISTA = 5;
-const OIDO = { coger: 4, cristal: 5, bum: 8 };
+const OIDO = { alarma: 9, coger: 4, cristal: 5, bum: 8 };
 const S = Math.sin;
 const PI = Math.PI;
 const tope = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));

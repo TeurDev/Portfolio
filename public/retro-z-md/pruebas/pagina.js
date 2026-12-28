@@ -48,7 +48,7 @@ function pulsa(b, z) {
   if (h === 'dev') abre(z, 'dev');
   if (h === 'ver') {
     z._v = (z._v || 0) + 1;
-    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 1.0';
+    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 1.1';
     if (z._v >= 5) {
       const e = z.querySelector('[data-hz="dev"]');
       e.hidden = false;
