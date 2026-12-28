@@ -1,6 +1,7 @@
 // Lo que hay mas alla del mapa: suelos, ciudad, carreteras, bosque, niebla... y las combinaciones.
-import { K, M1, M2, M3, PI, S, T, V1, V2, azar, cosa, filas, lienzo, mez, p, rs, tope } from './base.js';
+import { K, M1, M2, M3, O0, PI, S, T, V1, V2, azar, cosa, filas, i_, lienzo, mez, p, rs, tope } from './base.js';
 import { PARED, sombraMz, vidrio } from './piezas.js';
+import { sirena, suena } from './sonido.js';
 
 const FUERA = 56;
 const VE = 34;
@@ -40,6 +41,7 @@ const GAMA = {
   6: ['#7d826c', '#5a5e4e', '#16180f', '#262a1f', '#5b4a2c'],
   7: ['#b9bda6', '#8a8f78', '#2a2e22', '#40442f', '#5b4a2c'],
 };
+const tierra = { gama: null };
 function sueloDe(id, W, H) {
   const Z = window.ZMD;
   if (id === 1) return Z.suelo(W, H, false);
@@ -960,7 +962,7 @@ function echaOrla(n, g, c, t, fondo) {
 // combinaciones fijas: [arriba, abajo, izquierda, derecha]
 const COMBOS = [
   ['La granja', [4, 10, 4, 2], 4],
-  ['Linde del bosque', [2, 5, 2, 3], 9],
+  ['Linde del bosque', [2, 5, 2, 10], 9],
   ['Maizal perdido', [4, 4, 3, 4], 2],
   ['El zarzal', [2, 5, 5, 5], 1],
   ['Cerca vieja', [10, 10, 2, 10], 3],
@@ -973,7 +975,258 @@ const COMBOS = [
   ['Carretera comarcal', [4, 15, 4, 10], 3],
   ['Tras la tapia', [13, 14, 13, 9], 7],
   ['El solar', [9, 13, 2, 13], 4],
+  ['El claro', [2, 2, 2, 2], 9],
 ];
-const SUELOS = ['Césped', 'Campo arado', 'Pasto seco', 'Tierra y hierba', 'Adoquín', 'Asfalto roto', 'Baldosas', 'Barro', 'Hojarasca'];
+function choca(n, ch, e, t, o) {
+  // devuelve cuanto se mete (px) hacia el borde y rellena el gesto
+  const { di, dj, e: b } = ch,
+    X = (ch.j + 1.5 + dj * 0.8) * T,
+    Y = (ch.i + 1.6 + di * 0.7) * T,
+    una = (k, f) => {
+      if (!ch[k]) {
+        ch[k] = 1;
+        f();
+      }
+    },
+    bits = (m, C, v, g, h) => {
+      for (let i = 0; i < m; i++)
+        n.polvo.push({
+          x: X + (Math.random() - 0.5) * 10,
+          y: Y - 6 + Math.random() * 8,
+          vx: (Math.random() - 0.5) * v - dj * v * 0.3,
+          vy: -Math.random() * v - di * v * 0.2,
+          l: 380 + Math.random() * 380,
+          c: C[i % C.length],
+          g,
+          h,
+        });
+    };
+  if (b === 3) {
+    // niebla: entra, desaparece, algo le mira y sale corriendo. "por ahi no paso"
+    if (e < 380) {
+      const q = e / 380;
+      o.alfa = 1 - q;
+      o.pose = Math.floor(e / 95) % 2 ? 'paso1' : 'paso2';
+      return 17 * q;
+    }
+    una('a', () => {
+      n.miron = t + 900;
+      n.miX = [(ch.j + 1.5 + dj * 2.1) * T, (ch.i + 1.2 + di * 1.7) * T];
+    });
+    if (e < 620) {
+      o.alfa = 0;
+      return 17;
+    }
+    if (e < 800) {
+      const q = (e - 620) / 180;
+      una('b', () => suena(n, 'visto'));
+      o.alfa = tope(q * 2);
+      o.pose = 'susto1';
+      o.salto = S(q * PI) * 5;
+      return 17 * (1 - q);
+    }
+    if (e < 1500) {
+      const q = (e - 800) / 700,
+        v = S(q * PI * 6);
+      o.pose = v < 0 ? 'izq' : 'der';
+      o.giro = v * 0.13;
+      o.lado = v * 2;
+      o.ay = 1 - Math.abs(v) * 0.04;
+      return 0;
+    } // que no, que no
+    {
+      const q = e - 1500,
+        f = Math.floor(q / 130) % 2;
+      o.pose = f ? 'gorro2' : 'gorro1';
+      o.giro = -0.06;
+      o.ay = f ? 0.96 : 1;
+      o.gota = q;
+    }
+    return 0;
+  } // se toca la cabeza
+  if (b === 4) {
+    // maizal: se mete, se agita todo y sale con paja en la cabeza
+    if (e < 220) {
+      o.pose = Math.floor(e / 70) % 2 ? 'paso1' : 'paso2';
+      o.alfa = di < 0 ? 1 - e / 300 : 1;
+      return (15 * e) / 220;
+    }
+    if (e < 600) {
+      const k = 'v' + Math.floor(e / 95);
+      una(k, () => {
+        n.vibra = { ...ch, t0: t, f: 3 };
+        bits(3, [O0, '#b9a23f', '#8a7a2c'], 0.07, 0.00025, 1);
+        suena(n, 'hojas');
+      });
+      o.alfa = di < 0 ? 0.27 : 1;
+      o.pose = 'baja';
+      return 15 + S(e / 28) * 1.5;
+    }
+    const q = tope((e - 600) / 170);
+    una('s', () => {
+      n.paja = t + 3800;
+      bits(12, [O0, '#b9a23f'], 0.08, 0.0003, 1);
+    });
+    o.salto = S(q * PI) * 5;
+    o.pose = q < 1 ? 'susto1' : Math.floor(e / 90) % 2 ? 'izq' : 'der';
+    if (q >= 1) {
+      o.lado = Math.floor(e / 90) % 2 ? -1 : 1;
+      if (e < 1150)
+        una('q' + Math.floor(e / 90), () =>
+          n.polvo.push({
+            x: (ch.j + 1.5) * T + (Math.random() - 0.5) * 14,
+            y: (ch.i + 0.9) * T,
+            vx: (Math.random() - 0.5) * 0.08,
+            vy: -0.02,
+            l: 500,
+            c: i_(O0, '#b9a23f'),
+            g: 0.0002,
+            h: 1,
+          }),
+        );
+    }
+    return 15 * (1 - q);
+  }
+  if (b === 5) {
+    // zarzas: se pincha, bote atras y se sopla la mano
+    if (e < 90) {
+      o.pose = 'paso1';
+      return (7 * e) / 90;
+    }
+    una('g', () => {
+      n.vibra = { ...ch, t0: t, f: 2 };
+      bits(5, ['#e2504a', O0, M2], 0.09, 0.0004);
+      suena(n, 'muro');
+    });
+    const q = tope((e - 90) / 240);
+    o.salto = S(q * PI) * 10;
+    o.pose = q < 1 ? 'susto1' : Math.floor(e / 70) % 2 ? 'manos1' : 'manos2';
+    o.ax = q < 0.3 ? 0.85 : 1;
+    o.ay = q < 0.3 ? 1.14 : 1;
+    return mez(7, 0, q) - S(q * PI) * 4;
+  }
+  if (b === 6) {
+    // barranco: se asoma, se tambalea en el borde y recula
+    if (e < 150) {
+      o.pose = 'paso1';
+      return (8 * e) / 150;
+    }
+    if (e < 700) {
+      const q = (e - 150) / 550;
+      for (let i = 0; i < 3; i++)
+        if (q > i * 0.28)
+          una('p' + i, () => {
+            for (let m = 0; m < 3; m++)
+              n.polvo.push({
+                x: X + dj * 5 + (Math.random() - 0.5) * 8,
+                y: Y + 2 + di * 5,
+                vx: dj * 0.03,
+                vy: di < 0 ? -0.03 : 0.02,
+                l: 520,
+                c: m % 2 ? '#7a5530' : '#a47743',
+                g: di < 0 ? 0 : 0.0002,
+              });
+          });
+      o.giro = S(e / 62) * 0.3 * (1 - q * 0.3) + (dj ? dj * 0.16 : 0);
+      o.pose = Math.floor(e / 90) % 2 ? 'manos1' : 'susto1';
+      return 8 + S(e / 62) * 1.5;
+    }
+    const q = tope((e - 700) / 180);
+    una('b', () => suena(n, 'paso'));
+    o.salto = S(q * PI) * 6;
+    o.pose = q < 1 ? 'susto1' : 'baja';
+    return 8 * (1 - q);
+  }
+  if (b === 7) {
+    // pantano: se hunde hasta la cintura, tira y sale chorreando
+    if (e < 160) {
+      o.pose = 'paso2';
+      return (14 * e) / 160;
+    }
+    una('g', () => {
+      bits(9, ['#a9d6b8', '#5f9a86', '#7f9a5c'], 0.1, 0.0004);
+      suena(n, 'hojas');
+    });
+    if (e < 600) {
+      const q = (e - 160) / 440;
+      o.hunde = Math.round(3 + tope(q * 2) * 5 - (Math.floor(e / 110) % 2));
+      o.pose = q < 0.5 ? 'susto1' : 'manos1';
+      return 14;
+    }
+    const q = tope((e - 600) / 200);
+    una('s', () => bits(9, ['#a9d6b8', '#5f9a86', '#7a5530'], 0.1, 0.0004));
+    o.salto = S(q * PI) * 9;
+    o.pose = q < 1 ? 'susto1' : Math.floor(e / 60) % 2 ? 'izq' : 'der';
+    if (q >= 1 && e < 900)
+      una('c' + Math.floor(e / 60), () =>
+        n.polvo.push({
+          x: X - dj * 13 + (Math.random() - 0.5) * 14,
+          y: Y - 8 - di * 11,
+          vx: (Math.random() - 0.5) * 0.1,
+          vy: -0.03,
+          l: 300,
+          c: '#5f9a86',
+          g: 0.0004,
+        }),
+      );
+    return 14 * (1 - q);
+  }
+  // los demas: el porrazo del clasico. En el bosque caen hojas y en la carretera salta la alarma de un coche
+  if (e < 110) {
+    o.pose = e < 55 ? 'paso1' : 'paso2';
+    return 11 * (e / 110) ** 2;
+  }
+  una('g', () => {
+    n.vibra = { ...ch, t0: t };
+    suena(n, 'muro');
+    n.estre = t + 1500;
+    for (let i = 0; i < 12; i++)
+      n.polvo.push({
+        x: X,
+        y: Y - 4 + Math.random() * 10,
+        vx: -dj * (0.01 + Math.random() * 0.04) + (Math.random() - 0.5) * 0.04,
+        vy: -di * 0.03 - Math.random() * 0.03,
+        l: 200 + Math.random() * 220,
+      });
+    if (b === 2)
+      for (let i = 0; i < 10; i++)
+        n.polvo.push({
+          x: X - dj * 6 + (Math.random() - 0.5) * 34,
+          y: Y - 34 - Math.random() * 14,
+          vx: (Math.random() - 0.5) * 0.025,
+          vy: 0.015 + Math.random() * 0.02,
+          l: 900 + Math.random() * 700,
+          c: [O0, '#8a7a2c', '#b9a23f', M2][i % 4],
+          h: 1,
+        });
+    if (VIA.includes(b)) {
+      let c = null,
+        m = 1e9;
+      for (const o of n.orla.coches) {
+        const d = Math.hypot(o[1] - X, o[2] - 12 - Y);
+        if (d < m) {
+          m = d;
+          c = o;
+        }
+      }
+      if (c && !(n.alarma > t)) {
+        n.alarma = t + 2600;
+        n.alCoche = c;
+        sirena(n);
+        n.llama(c[1], c[2] - 12);
+      }
+    }
+  });
+  const q = (e - 110) / 300,
+    pl = q < 0.28,
+    v = tope((q - 0.28) / 0.5);
+  if (pl) {
+    o.ax = dj ? 0.7 : 1.12;
+    o.ay = di ? 0.72 : 1.08;
+  }
+  o.salto = pl ? 0 : S(v * PI) * 6;
+  o.pose = 'ojos';
+  return pl ? 11 : mez(11, 0, v);
+}
 
-export { COMBOS, ENCHUFE, GAMA, LUCES, SUELOS, VE, VIA, echaOrla, haceOrla, vidaOrla };
+export { COMBOS, ENCHUFE, GAMA, LUCES, VE, choca, echaOrla, haceOrla, sueloDe, tierra, vidaOrla };

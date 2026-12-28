@@ -1,6 +1,6 @@
-// Todo lo que se dibuja: plantas, coches, escondites, muros, ventanas, minas y la animacion de recoger.
-import { DIB, K, M1, M2, M3, O0, O1, O2, O3, PI, S, T, V1, V2, brillo, filas, lienzo, mez, p, rs, tope, tronco1 } from './base.js';
-import { zona } from './nivel-prueba.js';
+// Lo que hay por el suelo: plantas, coches, escondites, muros, ventanas y minas.
+import { DIB, K, L0, L1, M1, M2, M3, O0, O1, O2, O3, PI, R0, R1, R2, S, T, V1, V2, brillo, filas, lienzo, p, rs, tope } from './base.js';
+import { tierra } from './bordes.js';
 
 const CRISTAL = [
   [10, 28, 2, 2],
@@ -251,13 +251,13 @@ const PARED = {
 };
 const TAPA = 5;
 const FRENTE = 14;
-function muros(m, k) {
+function muros(m) {
   // devuelve un lienzo por fila, para que lo que esta delante tape
   const H = m.length,
     W = m[0].length,
     w = W * T,
     h = H * T + 16,
-    mat = (i, j) => PARED[zona(k, i, j)],
+    mat = (i, j) => PARED[3],
     es = (i, j) => '#Vv'.includes(m[i]?.[j] ?? '.'),
     Q = new Uint8Array(w * h),
     fil = new Uint8Array(w * h);
@@ -375,165 +375,6 @@ const vario = (L, i, j) => L[(i * 7 + j * 13 + ((i * j) % 5)) % L.length];
 const SECOS = ['arbol3', 'seco2', 'seco4', 'seco5', 'seco3', 'seco7', 'seco6', 'seco8'];
 const cual_ = (c, i, j) =>
   c === 'T' ? vario(SECOS, i, j) : c === 's' ? 'mata' + vario([1, 5, 3, 2, 4, 6], i, j) : 'coche' + vario([3, 4, 5], i, j);
-/* Recoger. ct: milisegundos desde que empieza (dura 1150). El ruido suena al terminar */
-const muneco = (Z, g, pose, x, y, F, ax = 1, ay = 1, giro = 0) => {
-  g.save();
-  g.translate(Math.round(x), Math.round(y));
-  g.rotate(giro);
-  g.scale(F * ax, ay);
-  g.drawImage(Z.elYo(pose), -9, -17);
-  g.restore();
-};
-const lena = (g, x, y) => {
-  p(g, K, x - 6, y - 3, 13, 6);
-  tronco1(g, x - 5, y - 2);
-};
-const polvo = (g, x, y, q, n = 6) => {
-  if (q <= 0 || q >= 1) return;
-  for (let i = 0; i < n; i++) {
-    const a = ((i / (n - 1)) * 2 - 1) * (6 + q * 11),
-      r = q < 0.5 ? 3 : 2;
-    p(g, i % 2 ? '#d9cfa0' : '#a59a6c', x + a, y - S((i + 1) * 1.7) * 2 - q * 5, r, r);
-  }
-};
-const tono = {};
-const tonos = (Z) =>
-  (tono[Z.actual()] ??= (() => {
-    const g = Z.elYo('manos1').getContext('2d'),
-      c = (x, y) => {
-        const [r, v, b] = g.getImageData(x, y, 1, 1).data;
-        return `rgb(${r},${v},${b})`;
-      };
-    return [c(7, 7), c(6, 10)];
-  })());
-const recoge = {
-  rebusca(Z, g, X, Y, ct, F, t) {
-    // rebusca entre las hojas con las dos manos, lo encuentra y lo saca
-    const [mano, manga] = tonos(Z),
-      monton = (h, d) => {
-        filas(
-          g,
-          K,
-          X,
-          Y - h,
-          Array.from({ length: h + 2 }, (_, i) => 6 + Math.min(4, i + 1) + d),
-        );
-        filas(
-          g,
-          '#6d5530',
-          X,
-          Y - h + 1,
-          Array.from({ length: h }, (_, i) => 5 + Math.min(4, i + 1) + d),
-        );
-        rs(g, O1, [
-          [X - 6, Y - h + 2, 3, 1],
-          [X + 2, Y - h + 1, 3, 1],
-        ]);
-        rs(g, O2, [
-          [X - 2, Y - 1, 4, 1],
-          [X + 5, Y - 1, 3, 1],
-        ]);
-      },
-      m = (x, y) => {
-        p(g, K, x - 2, y - 2, 5, 5);
-        p(g, mano, x - 1, y - 1, 3, 3);
-      };
-    if (ct < 1000) {
-      const b = tope(ct / 160),
-        f = Math.floor(ct / 85),
-        h = ct > 850,
-        z = h ? 0 : f % 2 ? 1 : -1;
-      muneco(Z, g, h ? 'ojos' : f % 6 < 3 ? 'baja' : 'base', X + (h ? 0 : z), Y - 2, F, 1 + 0.06 * b, 1 - 0.14 * b);
-      monton(4, h ? 1 : f % 2);
-      if (ct > 160) {
-        m(X - 4 - (z > 0 ? 2 : 0), Y - 4 + (z > 0 ? 2 : -1));
-        m(X + 4 + (z < 0 ? 2 : 0), Y - 4 + (z < 0 ? 2 : -1));
-        if (!h)
-          for (let i = 0; i < 6; i++) {
-            const e = (ct / 340 + i * 0.29) % 1,
-              l = i % 2 ? 1 : -1;
-            p(g, i % 3 ? O1 : '#7a5530', X + l * (4 + e * 12), Y - 5 - S(e * PI) * (8 + i) + e * 4, 2, i % 3 ? 1 : 2);
-          }
-      }
-      return;
-    }
-    const q = tope((ct - 1000) / 180),
-      e = 1 - (1 - q) ** 2,
-      bote = q >= 1 ? S(tope((ct - 1180) / 160) * PI) * 1.5 : 0,
-      oy = Math.round(mez(Y - 4, Y - 21, e) + bote);
-    monton(3, 1);
-    muneco(Z, g, q < 1 ? 'ojos' : 'base', X, Y - 2 - S(q * PI) * 2, F, 1 - 0.04 * S(q * PI), 1 + 0.08 * S(q * PI));
-    for (const l of [-1, 1]) {
-      const x = X + l * 5;
-      p(g, K, x - 2, oy + 3, 4, Math.max(3, Y - 8 - oy));
-      p(g, manga, x - 1, oy + 4, 2, Math.max(1, Y - 10 - oy));
-    }
-    lena(g, X, oy);
-    for (const l of [-1, 1]) {
-      p(g, K, X + l * 5 - 2, oy + 1, 4, 4);
-      p(g, mano, X + l * 5 - 1, oy + 2, 2, 2);
-    }
-    if (q >= 1)
-      for (const [a, b] of [
-        [-11, -2],
-        [11, -3],
-        [0, -9],
-      ]) {
-        const f = Math.floor(t / 110) % 2;
-        rs(g, '#fff3a0', [
-          [X + a, oy + b, 1, 1 + f],
-          [X + a - f, oy + b + f, 1 + f * 2, 1],
-        ]);
-      }
-  },
-  tiron(Z, g, X, Y, ct, F) {
-    // el tiron: dos intentos, sale de golpe y se cae de culo
-    const s = ct < 260 ? tramo2(ct, 0, 260) : ct < 520 ? tramo2(ct, 260, 520) : 0,
-      tira = S(s * PI);
-    if (ct < 700) {
-      const q = ct < 520 ? tira : 1 + tope((ct - 520) / 180) * 0.5;
-      lena(g, X + 7 * F - q * 2 * F, Y - 2 - q * 2);
-      muneco(Z, g, 'manos2', X - 3 * F - q * 2 * F, Y, F, 1, 1 - 0.06 * q, -0.22 * q * F);
-      polvo(g, X + 8 * F, Y, (ct % 260) / 260, 4);
-      return;
-    }
-    const q = tope((ct - 700) / 200),
-      sube = S(q * PI) * 7;
-    muneco(
-      Z,
-      g,
-      q < 1 ? 'susto1' : 'ojos',
-      X - (3 + q * 3) * F,
-      Y - sube + (q >= 1 ? 2 : 0),
-      F,
-      q >= 1 ? 1.12 : 1,
-      q >= 1 ? 0.84 : 1.05,
-      q < 1 ? -0.35 * F : 0,
-    );
-    lena(g, X - (4 - q * 1) * F, Y - 16 - S(tope((ct - 700) / 330) * PI) * 13 + tope((ct - 860) / 170) * 7);
-    polvo(g, X - 6 * F, Y, tope((ct - 900) / 250), 7);
-  },
-  hombro(Z, g, X, Y, ct, F) {
-    // al hombro: se agacha, coge aire y se la echa encima
-    if (ct < 380) {
-      const q = tope(ct / 200);
-      lena(g, X + 6 * F, Y - 2);
-      muneco(Z, g, 'manos2', X, Y, F, 1 + 0.1 * q, 1 - 0.16 * q);
-      return;
-    }
-    const q = tope((ct - 380) / 260),
-      e = 1 - (1 - q) ** 2,
-      cae = ct > 640 && ct < 780;
-    muneco(Z, g, q < 1 ? 'gorro2' : cae ? 'ojos' : 'gorro1', X, Y, F, cae ? 1.1 : 1 - 0.05 * S(q * PI), cae ? 0.86 : 1 + 0.12 * S(q * PI));
-    g.save();
-    g.translate(Math.round(mez(X + 6 * F, X + 5 * F, e)), Math.round(mez(Y - 3, Y - 10 + (cae ? 2 : 0), e) - S(q * PI) * 10));
-    g.rotate((mez(0, -0.35, e) - S(q * PI) * 0.8) * F);
-    lena(g, 0, 0);
-    g.restore();
-    polvo(g, X, Y, tope((ct - 640) / 300), 6);
-  },
-};
-const tramo2 = (t, a, b) => tope((t - a) / (b - a));
 /* El borde: el mundo sigue mas alla del mapa y se pierde en la oscuridad.
    d: pixeles desde la zona de juego. 2 bosque 3 niebla 4 maizal 5 zarzas 6 barranco 7 pantano 8 carretera 9 escombros 10 valla vencida 11 mezcla */
 const MZ = { seco: ['#7d6d28', '#a8923a'], verde: ['#5a6a2a', '#7a8f3a'], viejo: ['#5f5226', '#7d6d28'] };
@@ -1293,6 +1134,18 @@ Object.assign(DIB, {
     }
   },
 });
-const tierra = { gama: null };
+/* Materiales sueltos: 12 pixeles de ancho como mucho, mas pequenos que el */
+Object.assign(DIB, {
+  m_tela: (g) => {
+    rs(g, R2, [[10, 32, 12, 6]]);
+    rs(g, R1, [[10, 31, 12, 5]]);
+    rs(g, R0, [
+      [10, 31, 12, 1],
+      [10, 31, 1, 5],
+    ]);
+    rs(g, L0, [[14, 31, 2, 5]]);
+    rs(g, L1, [[14, 36, 2, 2]]);
+  },
+});
 
-export { BIT_ESC, CRISTAL, PARED, URB, aviso, cualV, cual_, enterrada, muros, recoge, sombraMz, tierra, vario, vidrio };
+export { BIT_ESC, CRISTAL, PARED, URB, aviso, cualV, cual_, enterrada, muros, sombraMz, vario, vidrio };

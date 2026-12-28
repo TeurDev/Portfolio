@@ -1,265 +1,64 @@
 // Las reglas de sigilo y el dibujo de cada fotograma.
-import { D, K, M2, O0, O2, OIDO, PI, S, T, VISTA, brillo, cosa, mez, p, pon, tope } from './base.js';
-import { sirena, suena } from './sonido.js';
-import { COMBOS, ENCHUFE, GAMA, LUCES, VE, VIA, echaOrla, haceOrla, vidaOrla } from './bordes.js';
-import { MAPA, PISO, zona } from './nivel-prueba.js';
-import { BIT_ESC, CRISTAL, PARED, URB, aviso, cualV, cual_, enterrada, muros, recoge, tierra, vario, vidrio } from './piezas.js';
+import { EDIFICIO, LEVANTA, MISION, SITIO, bolsaDe, cargaP, guardaP, nueva, puedeEd } from './partida.js';
+import { COMBOS, ENCHUFE, GAMA, LUCES, VE, choca, echaOrla, haceOrla, tierra, vidaOrla } from './bordes.js';
+import { MAPA } from './mapas.js';
+import {
+  ABA,
+  ARR,
+  D,
+  DER,
+  IZQ,
+  K,
+  NO,
+  O0,
+  O2,
+  OIDO,
+  PI,
+  S,
+  T,
+  VISTA,
+  brillo,
+  cosa,
+  cosaT,
+  eli,
+  i_,
+  mano,
+  mez,
+  p,
+  pon,
+  tope,
+} from './base.js';
+import { CAT, DE_K, PILA, PILA_DE, RECO, catDe, cualM, dibDe } from './materiales.js';
+import { BUSCA, DURF, FIN_, SUELTO, TALA, coge1, lena, muneco, puesto, rebusca, tala } from './personaje.js';
+import { suena } from './sonido.js';
+import { nodoHtml, pieza } from './paneles.js';
+import { abreMapa, abreP } from './pagina.js';
+import { DURA, MALEZA, NIVEL1, OBRA, SITIOS, almacen, caeSombra, campo, listo, luces, obra, pi_, usa } from './claro.js';
+import { BIT_ESC, CRISTAL, PARED, URB, aviso, cualV, cual_, enterrada, muros, vario, vidrio } from './piezas.js';
 
-const i_ = (...L) => L[Math.floor(Math.random() * L.length)];
-function choca(n, ch, e, t, o) {
-  // devuelve cuanto se mete (px) hacia el borde y rellena el gesto
-  const { di, dj, e: b } = ch,
-    X = (ch.j + 1.5 + dj * 0.8) * T,
-    Y = (ch.i + 1.6 + di * 0.7) * T,
-    una = (k, f) => {
-      if (!ch[k]) {
-        ch[k] = 1;
-        f();
-      }
-    },
-    bits = (m, C, v, g, h) => {
-      for (let i = 0; i < m; i++)
-        n.polvo.push({
-          x: X + (Math.random() - 0.5) * 10,
-          y: Y - 6 + Math.random() * 8,
-          vx: (Math.random() - 0.5) * v - dj * v * 0.3,
-          vy: -Math.random() * v - di * v * 0.2,
-          l: 380 + Math.random() * 380,
-          c: C[i % C.length],
-          g,
-          h,
-        });
-    };
-  if (b === 3) {
-    // niebla: entra, desaparece, algo le mira y sale corriendo. "por ahi no paso"
-    if (e < 380) {
-      const q = e / 380;
-      o.alfa = 1 - q;
-      o.pose = Math.floor(e / 95) % 2 ? 'paso1' : 'paso2';
-      return 17 * q;
-    }
-    una('a', () => {
-      n.miron = t + 900;
-      n.miX = [(ch.j + 1.5 + dj * 2.1) * T, (ch.i + 1.2 + di * 1.7) * T];
-    });
-    if (e < 620) {
-      o.alfa = 0;
-      return 17;
-    }
-    if (e < 800) {
-      const q = (e - 620) / 180;
-      una('b', () => suena(n, 'visto'));
-      o.alfa = tope(q * 2);
-      o.pose = 'susto1';
-      o.salto = S(q * PI) * 5;
-      return 17 * (1 - q);
-    }
-    if (e < 1500) {
-      const q = (e - 800) / 700,
-        v = S(q * PI * 6);
-      o.pose = v < 0 ? 'izq' : 'der';
-      o.giro = v * 0.13;
-      o.lado = v * 2;
-      o.ay = 1 - Math.abs(v) * 0.04;
-      return 0;
-    } // que no, que no
-    {
-      const q = e - 1500,
-        f = Math.floor(q / 130) % 2;
-      o.pose = f ? 'gorro2' : 'gorro1';
-      o.giro = -0.06;
-      o.ay = f ? 0.96 : 1;
-      o.gota = q;
-    }
-    return 0;
-  } // se toca la cabeza
-  if (b === 4) {
-    // maizal: se mete, se agita todo y sale con paja en la cabeza
-    if (e < 220) {
-      o.pose = Math.floor(e / 70) % 2 ? 'paso1' : 'paso2';
-      o.alfa = di < 0 ? 1 - e / 300 : 1;
-      return (15 * e) / 220;
-    }
-    if (e < 600) {
-      const k = 'v' + Math.floor(e / 95);
-      una(k, () => {
-        n.vibra = { ...ch, t0: t, f: 3 };
-        bits(3, [O0, '#b9a23f', '#8a7a2c'], 0.07, 0.00025, 1);
-        suena(n, 'hojas');
-      });
-      o.alfa = di < 0 ? 0.27 : 1;
-      o.pose = 'baja';
-      return 15 + S(e / 28) * 1.5;
-    }
-    const q = tope((e - 600) / 170);
-    una('s', () => {
-      n.paja = t + 3800;
-      bits(12, [O0, '#b9a23f'], 0.08, 0.0003, 1);
-    });
-    o.salto = S(q * PI) * 5;
-    o.pose = q < 1 ? 'susto1' : Math.floor(e / 90) % 2 ? 'izq' : 'der';
-    if (q >= 1) {
-      o.lado = Math.floor(e / 90) % 2 ? -1 : 1;
-      if (e < 1150)
-        una('q' + Math.floor(e / 90), () =>
-          n.polvo.push({
-            x: (ch.j + 1.5) * T + (Math.random() - 0.5) * 14,
-            y: (ch.i + 0.9) * T,
-            vx: (Math.random() - 0.5) * 0.08,
-            vy: -0.02,
-            l: 500,
-            c: i_(O0, '#b9a23f'),
-            g: 0.0002,
-            h: 1,
-          }),
-        );
-    }
-    return 15 * (1 - q);
-  }
-  if (b === 5) {
-    // zarzas: se pincha, bote atras y se sopla la mano
-    if (e < 90) {
-      o.pose = 'paso1';
-      return (7 * e) / 90;
-    }
-    una('g', () => {
-      n.vibra = { ...ch, t0: t, f: 2 };
-      bits(5, ['#e2504a', O0, M2], 0.09, 0.0004);
-      suena(n, 'muro');
-    });
-    const q = tope((e - 90) / 240);
-    o.salto = S(q * PI) * 10;
-    o.pose = q < 1 ? 'susto1' : Math.floor(e / 70) % 2 ? 'manos1' : 'manos2';
-    o.ax = q < 0.3 ? 0.85 : 1;
-    o.ay = q < 0.3 ? 1.14 : 1;
-    return mez(7, 0, q) - S(q * PI) * 4;
-  }
-  if (b === 6) {
-    // barranco: se asoma, se tambalea en el borde y recula
-    if (e < 150) {
-      o.pose = 'paso1';
-      return (8 * e) / 150;
-    }
-    if (e < 700) {
-      const q = (e - 150) / 550;
-      for (let i = 0; i < 3; i++)
-        if (q > i * 0.28)
-          una('p' + i, () => {
-            for (let m = 0; m < 3; m++)
-              n.polvo.push({
-                x: X + dj * 5 + (Math.random() - 0.5) * 8,
-                y: Y + 2 + di * 5,
-                vx: dj * 0.03,
-                vy: di < 0 ? -0.03 : 0.02,
-                l: 520,
-                c: m % 2 ? '#7a5530' : '#a47743',
-                g: di < 0 ? 0 : 0.0002,
-              });
-          });
-      o.giro = S(e / 62) * 0.3 * (1 - q * 0.3) + (dj ? dj * 0.16 : 0);
-      o.pose = Math.floor(e / 90) % 2 ? 'manos1' : 'susto1';
-      return 8 + S(e / 62) * 1.5;
-    }
-    const q = tope((e - 700) / 180);
-    una('b', () => suena(n, 'paso'));
-    o.salto = S(q * PI) * 6;
-    o.pose = q < 1 ? 'susto1' : 'baja';
-    return 8 * (1 - q);
-  }
-  if (b === 7) {
-    // pantano: se hunde hasta la cintura, tira y sale chorreando
-    if (e < 160) {
-      o.pose = 'paso2';
-      return (14 * e) / 160;
-    }
-    una('g', () => {
-      bits(9, ['#a9d6b8', '#5f9a86', '#7f9a5c'], 0.1, 0.0004);
-      suena(n, 'hojas');
-    });
-    if (e < 600) {
-      const q = (e - 160) / 440;
-      o.hunde = Math.round(3 + tope(q * 2) * 5 - (Math.floor(e / 110) % 2));
-      o.pose = q < 0.5 ? 'susto1' : 'manos1';
-      return 14;
-    }
-    const q = tope((e - 600) / 200);
-    una('s', () => bits(9, ['#a9d6b8', '#5f9a86', '#7a5530'], 0.1, 0.0004));
-    o.salto = S(q * PI) * 9;
-    o.pose = q < 1 ? 'susto1' : Math.floor(e / 60) % 2 ? 'izq' : 'der';
-    if (q >= 1 && e < 900)
-      una('c' + Math.floor(e / 60), () =>
-        n.polvo.push({
-          x: X - dj * 13 + (Math.random() - 0.5) * 14,
-          y: Y - 8 - di * 11,
-          vx: (Math.random() - 0.5) * 0.1,
-          vy: -0.03,
-          l: 300,
-          c: '#5f9a86',
-          g: 0.0004,
-        }),
-      );
-    return 14 * (1 - q);
-  }
-  // los demas: el porrazo del clasico. En el bosque caen hojas y en la carretera salta la alarma de un coche
-  if (e < 110) {
-    o.pose = e < 55 ? 'paso1' : 'paso2';
-    return 11 * (e / 110) ** 2;
-  }
-  una('g', () => {
-    n.vibra = { ...ch, t0: t };
-    suena(n, 'muro');
-    n.estre = t + 1500;
-    for (let i = 0; i < 12; i++)
-      n.polvo.push({
-        x: X,
-        y: Y - 4 + Math.random() * 10,
-        vx: -dj * (0.01 + Math.random() * 0.04) + (Math.random() - 0.5) * 0.04,
-        vy: -di * 0.03 - Math.random() * 0.03,
-        l: 200 + Math.random() * 220,
-      });
-    if (b === 2)
-      for (let i = 0; i < 10; i++)
-        n.polvo.push({
-          x: X - dj * 6 + (Math.random() - 0.5) * 34,
-          y: Y - 34 - Math.random() * 14,
-          vx: (Math.random() - 0.5) * 0.025,
-          vy: 0.015 + Math.random() * 0.02,
-          l: 900 + Math.random() * 700,
-          c: [O0, '#8a7a2c', '#b9a23f', M2][i % 4],
-          h: 1,
-        });
-    if (VIA.includes(b)) {
-      let c = null,
-        m = 1e9;
-      for (const o of n.orla.coches) {
-        const d = Math.hypot(o[1] - X, o[2] - 12 - Y);
-        if (d < m) {
-          m = d;
-          c = o;
-        }
-      }
-      if (c && !(n.alarma > t)) {
-        n.alarma = t + 2600;
-        n.alCoche = c;
-        sirena(n);
-        n.llama(c[1], c[2] - 12);
-      }
-    }
-  });
-  const q = (e - 110) / 300,
-    pl = q < 0.28,
-    v = tope((q - 0.28) / 0.5);
-  if (pl) {
-    o.ax = dj ? 0.7 : 1.12;
-    o.ay = di ? 0.72 : 1.08;
-  }
-  o.salto = pl ? 0 : S(v * PI) * 6;
-  o.pose = 'ojos';
-  return pl ? 11 : mez(11, 0, v);
-}
 class Nivel {
+  va(mapa, trae) {
+    if (this.pt?.mis || this.pt?.alm.tela || trae) this.verMis = false;
+    this.mapa = mapa;
+    this.trae = trae || [];
+    this.vase = 0;
+    const q = SITIO[mapa];
+    if (q) {
+      const v = (q.v = ((q.v ?? -1) + 1) % q.mapas.length);
+      this.vario = v;
+      this.modo = q.combo[v];
+    }
+    this.empieza();
+  }
   reparte() {
-    this.modo ??= +(this.cv.dataset.modo || 0);
+    if (this.casa) {
+      this.modo = -1;
+      this.sue = 1;
+      this.lados = [2, 10, 2, 2];
+      this.valla = false;
+      this.op.borde = 11;
+      return;
+    }
     const [, L, suelo] = COMBOS[this.modo];
     this.sue = suelo;
     this.lados = [...L];
@@ -272,21 +71,33 @@ class Nivel {
   } // de vez en cuando, tapia en la ciudad y valla en el campo
   constructor(cv) {
     this.cv = cv;
-    this.k = cv.dataset.nivel;
     this.z0 = cv.closest('[data-sg]');
     this.op = { borde: 11 };
     this.dev = { ciego: true };
     this.empieza();
   }
   empieza() {
-    const m = MAPA[this.k];
+    this.mapa ??= 'claro';
+    this.casa = this.mapa === 'claro';
+    this.pt ??= cargaP(this) || nueva();
+    if (this.casa) this.alm = this.pt.alm;
+    const lug = SITIO[this.mapa];
+    this.lug = lug;
+    this.vac = [];
+    this.desp = 0;
+    this.visto = 0;
+    const m = MAPA[lug ? lug.mapas[this.vario || 0] : 'claro'];
     Object.assign(this, {
       H: m.length,
       W: m[0].length,
       zs: [],
       mad: 0,
+      lista: [],
+      trae: this.trae && this.casa ? this.trae : [],
+      trT: performance.now() + 350,
       turno: 0,
       an: null,
+      contada: false,
       fin: '',
       ondas: [],
       bum: [],
@@ -296,6 +107,8 @@ class Nivel {
       hoyos: [],
     });
     this.m = m.map((f) => [...f]);
+    if (lug) this.siembra(lug);
+    if (this.casa) this.m = this.m.map((f) => f.map((c) => (LEVANTA[c] && !this.pt.hecho[LEVANTA[c]] ? '.' : c)));
     this.total = m.join('').split('w').length - 1;
     this.m.forEach((f, i) =>
       f.forEach((c, j) => {
@@ -323,11 +136,297 @@ class Nivel {
     this.reparte();
     this.pinta2();
   }
+  queHago() {
+    const o = this.aqui();
+    if (o && this.cabe(o.k)) return NO;
+    if (this.pt.mano === 'hacha') return D.find(([a, b]) => this.en(this.yo.i + a, this.yo.j + b) === 'L');
+  }
+  aqui() {
+    const { i, j } = this.yo,
+      c = this.en(i, j);
+    if (RECO[c]) return { k: RECO[c].k, suelto: 1, dura: SUELTO, ruido: 0 };
+    if (PILA[c]) {
+      const k = this.dentro.get(i * 99 + j),
+        a = FIN_[k];
+      return { k, cat: PILA[c], dura: BUSCA + (a ? DURF[a] : 750), ruido: CAT[PILA[c]].ruido };
+    }
+  }
+  siembra(q) {
+    // lo que pide la mision sale siempre, y lo bueno va al fondo
+    const L = [],
+      mi = MISION[this.pt.mis],
+      M = { a: [], b: [], c: [] },
+      Z = [];
+    this.m.forEach((f, i) =>
+      f.forEach((c, j) => {
+        if (M[c]) {
+          M[c].push([i, j]);
+          f[j] = '.';
+        }
+        if (c === 'z') {
+          Z.push([i, j]);
+          f[j] = '.';
+        }
+      }),
+    );
+    const baraja = (A) => A.sort(() => Math.random() - 0.5);
+    baraja(Z)
+      .slice(0, q.zs)
+      .forEach(([i, j]) => {
+        this.m[i][j] = 'Z';
+      });
+    if (mi) for (const [k, v] of Object.entries(mi.pide)) for (let i = this.pt.alm[k]; i < v; i++) L.push(k);
+    const res = [...q.hay];
+    L.forEach((k) => {
+      const i = res.indexOf(k);
+      if (i >= 0) res.splice(i, 1);
+    });
+    const T_ = L.concat(res).slice(0, 5),
+      S_ = [...baraja(M.c).slice(0, 2), ...baraja(M.b).slice(0, 2), ...baraja(M.a).slice(0, 1)];
+    this.dentro = new Map();
+    S_.forEach(([i, j], n) => {
+      const k = T_[n];
+      if (!k) return;
+      const cs = catDe(k, q.hay);
+      if (n % 2 === 0 && cs.length) {
+        this.m[i][j] = PILA_DE[i_(...cs)];
+        this.dentro.set(i * 99 + j, k);
+      } else this.m[i][j] = DE_K[k];
+    });
+  }
+  huecos() {
+    const o = [],
+      u = {};
+    this.lista.forEach((k) => {
+      u[k] = (u[k] || 0) + 1;
+    });
+    for (const k in u) for (let n = u[k], c = this.porHueco; n > 0; n -= c) o.push([k, Math.min(c, n)]);
+    return o;
+  }
+  get plazas() {
+    return [1, 2, 3, 4, 5][bolsaDe(this.pt)];
+  }
+  get porHueco() {
+    return [2, 2, 3, 4, 5][bolsaDe(this.pt)];
+  }
+  cabe(k) {
+    const v = this.lista;
+    this.lista = [...v, k];
+    const r = this.huecos().length <= this.plazas;
+    this.lista = v;
+    return r;
+  }
+  avisa(x) {
+    const e = this.z0?.querySelector('[data-avi]');
+    if (!e) return;
+    e.textContent = x;
+    e.hidden = false;
+    clearTimeout(this.ra);
+    this.ra = setTimeout(() => {
+      e.hidden = true;
+    }, 2200);
+  }
+  llega() {
+    // otro zombi, por el borde que te pilla mas lejos
+    const y = this.yo;
+    let L = [];
+    this.m.forEach((f, i) =>
+      f.forEach((c, j) => {
+        if ((!i || !j || i === this.H - 1 || j === this.W - 1) && c === '.') {
+          const d = Math.hypot(i - y.i, j - y.j);
+          if (d >= 8) L.push([d, i, j]);
+        }
+      }),
+    );
+    L = L.sort((a, b) => b[0] - a[0]).slice(0, 6);
+    if (!L.length) return;
+    const [, i, j] = i_(...L);
+    this.zs.push({ i, j, a: { i, j }, e: 'vaga', n: this.zs.length, v: 0, p: 0, d: !i ? ABA : i === this.H - 1 ? ARR : !j ? DER : IZQ });
+    this.ondas.push({ i, j, r: 2, t: performance.now() + 200, sin: 1 });
+    this.avisa('Entra otro zombi');
+    suena(this, 'visto');
+  }
+  fabrica() {
+    const m = MISION[this.pt.mis];
+    if (!m || this.celebra || !Object.entries(m.pide).every(([k, v]) => this.pt.alm[k] >= v)) return;
+    for (const [k, v] of Object.entries(m.pide)) this.pt.alm[k] -= v;
+    this.pt.hecho[m.k] = 1;
+    this.pt.mis++;
+    this.celebra = { k: m.k, t: performance.now() };
+    this.verMis = false;
+    suena(this, 'gana');
+    this.avisa(m.ya);
+    this.pinta2();
+  }
+  sede(k) {
+    const l = k === 'hoguera' ? 'F' : Object.keys(LEVANTA).find((q) => LEVANTA[q] === k);
+    for (let i = 0; i < this.H; i++) {
+      const j = MAPA.claro[i].indexOf(l);
+      if (j >= 0) return [i, j];
+    }
+  }
+  construye(k) {
+    const b = EDIFICIO.find((e) => e.k === k);
+    if (this.haz || this.uso || !puedeEd(this.pt, b)) return;
+    for (const [m, v] of Object.entries(b.pide)) this.pt.alm[m] -= v;
+    this.haz = { k, t: performance.now() + 150, n: 0 };
+    this.verMis = false;
+    this.pinta2();
+  }
+  acaba() {
+    const k = this.haz.k;
+    this.haz = null;
+    this.pt.hecho[k] = 1;
+    const l = Object.keys(LEVANTA).find((q) => LEVANTA[q] === k);
+    if (l)
+      MAPA.claro.forEach((f, i) =>
+        [...f].forEach((c, j) => {
+          if (c === l) this.m[i][j] = c;
+        }),
+      );
+    if (this.tapa(this.yo.i, this.yo.j)) {
+      let m = 1e9,
+        c;
+      this.m.forEach((f, i) =>
+        f.forEach((_, j) => {
+          const d = Math.hypot(i - this.yo.i, j - this.yo.j);
+          if (d < m && !this.tapa(i, j) && this.en(i, j) !== 'X') {
+            m = d;
+            c = { i, j };
+          }
+        }),
+      );
+      this.yo = c;
+    }
+    this.a = { ...this.yo };
+    const M_ = MISION[this.pt.mis];
+    if (M_?.k === k) {
+      this.pt.mis++;
+      this.avisa(M_.ya);
+    }
+    if (k in this.pt.prod) this.pt.prod[k] = this.pt.sal;
+    suena(this, 'gana');
+    this.pinta2();
+  }
+  inventario() {
+    const e = this.z0?.querySelector('[data-avi]');
+    if (!e) return;
+    const L = Object.entries(this.pt.alm).filter(([, v]) => v > 0);
+    e.replaceChildren(
+      L.length ? nodoHtml(['div', 'breq'], ...L.map(([k, v]) => nodoHtml(['span', ''], pieza(dibDe(k), 36), String(v)))) : 'Almacén vacío',
+    );
+    e.hidden = false;
+    clearTimeout(this.ra);
+    this.ra = setTimeout(() => {
+      e.hidden = true;
+    }, 2600);
+  }
+  trasUso() {
+    const k = this.uso?.k,
+      z = this.z0;
+    this.uso = null;
+    if (!z?.querySelector('[data-panel]')) return;
+    if (k === 'mesa' || k === 'tienda') abreP(z, k);
+    if (k === 'hoguera') abreP(z, 'diario');
+    const m = { lenera: 'madera', tendedero: 'tela' }[k];
+    if (m) {
+      const f = 3 - (this.pt.sal - this.pt.prod[k]);
+      if (f <= 0) {
+        this.pt.alm[m]++;
+        this.pt.prod[k] = this.pt.sal;
+        this.avisa(`+1 ${m}`);
+        suena(this, 'gana');
+        this.pinta2();
+      } else this.avisa(f === 1 ? 'Lista en 1 salida' : `Lista en ${f} salidas`);
+    }
+  }
+  cortado() {
+    const { i, j, jj } = this.corte;
+    this.corte = null;
+    this.m[i][j] = this.m[i][j + 1] = '.';
+    this.vac.push([i, j === jj ? j + 1 : j, 'lena']);
+    this.m[i][jj] = 'w';
+    this.ruido(i, jj, 5);
+    this.an = null;
+    this.juega(0, 0, 1);
+  }
+  apunta() {
+    const pt = this.pt,
+      ok = this.fin === 'sale',
+      l = this.guarda || [];
+    pt.sal++;
+    if (ok) {
+      pt.esc++;
+      pt.racha++;
+    } else pt.racha = 0;
+    pt.mejor = Math.max(pt.mejor, pt.racha);
+    pt.mat += l.length;
+    pt.diario.push({ b: this.mapa, ok, l: [...l], f: this.fin });
+    this.contada = true;
+    guardaP(this);
+  }
+  mision() {
+    // la tarjeta del claro y el contador de fuera
+    const z = this.z0,
+      c = z?.querySelector('[data-mis]'),
+      pr = z?.querySelector('[data-prog]');
+    if (!c) return;
+    const m = MISION[this.pt.mis],
+      casa = this.casa && !this.fin;
+    const bm = z.querySelector('[data-hz="mision"]'),
+      bp = z.querySelector('[data-hz="vermapa"].hud');
+    this.verMis ??= !this.pt.mis && !this.pt.alm.tela;
+    bm.hidden = !casa;
+    bp.hidden = !casa || !this.pt.hecho.mapa;
+    bm.setAttribute('aria-expanded', !!this.verMis);
+    if (this.verMis) this.vista = this.pt.mis;
+    bm.classList.toggle(
+      'lista',
+      (!!m && this.vista !== this.pt.mis) || (!!m && !m.reto && Object.entries(m.pide).every(([k, v]) => this.pt.alm[k] >= v)),
+    );
+    c.hidden = !casa || !this.verMis;
+    pr.hidden = this.casa || !!this.fin || !m;
+    if (!m) {
+      c.replaceChildren(nodoHtml(['h2'], 'Hasta aquí la prueba'), nodoHtml(['p'], 'El mapa sigue abierto: ve adonde quieras'));
+      return;
+    }
+    const req = (lleva) => {
+      const L = Object.entries(m.pide).map(([k, v]) => {
+        const n = Math.min(v, this.pt.alm[k] + (lleva ? this.lista.filter((x) => x === k).length : 0));
+        return nodoHtml(['span', n >= v ? 'si' : ''], pieza(dibDe(k), lleva ? 32 : 40), `${n}/${v}`);
+      });
+      if (m.reto) {
+        const n = Math.min(m.reto[1], (this.pt.retos.desp || 0) + (lleva ? this.desp : 0));
+        L.push(nodoHtml(['span', 'rt' + (n >= m.reto[1] ? ' si' : '')], `${lleva ? 'Despistado' : m.reto[0]} ${n}/${m.reto[1]}`));
+      }
+      return L;
+    };
+    if (casa) {
+      const ok = m.reto || Object.entries(m.pide).every(([k, v]) => this.pt.alm[k] >= v),
+        b = nodoHtml(['button', 'sgb' + (ok ? ' v' : '')], m.reto ? 'Mapa' : ok ? 'Fabricar' : 'Faltan');
+      b.dataset.hz = m.reto ? 'vermapa' : m.ed ? 'construir' : m.mesa ? 'abremesa' : 'fabrica';
+      if (m.ed) b.textContent = 'Construir';
+      if (m.mesa) b.textContent = 'Taller';
+      b.disabled = !ok && !m.ed && !m.mesa;
+      if (m.ed || m.mesa) b.classList.add('v');
+      c.replaceChildren(
+        nodoHtml(
+          ['div', 'mcab'],
+          pieza(
+            m.reto ? 'i_espinas1' : NIVEL1[m.k] || (m.mesa || m.k === 'zurron' ? 'o_' + m.k : dibDe(m.k)),
+            m.mesa || m.k === 'zurron' ? 48 : 64,
+          ),
+          nodoHtml(['div'], nodoHtml(['h2'], m.t), nodoHtml(['p'], m.d)),
+        ),
+        nodoHtml(['div', 'mpie'], nodoHtml(['div', 'breq'], ...req(0)), b),
+      );
+    } else pr.replaceChildren(...req(1));
+  }
   en(i, j) {
     return this.m[i]?.[j] ?? '#';
   }
   tapa(i, j) {
-    return '#VTCBoL'.includes(this.en(i, j));
+    return '#VTCBoLWA1234Fenbdm'.includes(this.en(i, j));
   }
   opaco(i, j) {
     return '#TCBs'.includes(this.en(i, j));
@@ -403,10 +502,48 @@ class Nivel {
       }
   }
   juega(di, dj, ya) {
+    if (this.uso) {
+      if (performance.now() - this.uso.t > 450 && !this.z0?._rep) this.trasUso();
+      return;
+    }
+    if (this.haz || this.corte) return;
+    if (
+      this.lug &&
+      (di || dj) &&
+      this.pt.mano === 'hacha' &&
+      !this.an &&
+      !this.fin &&
+      !this.cog &&
+      this.en(this.yo.i + di, this.yo.j + dj) === 'L'
+    ) {
+      let i = this.yo.i + di,
+        j = this.yo.j + dj;
+      const jj = j;
+      if (this.en(i, j - 1) === 'L') j--;
+      this.corte = { i, j, jj, t: performance.now(), n: 0, o: [(this.yo.j + 1.5) * T, (this.yo.i + 2) * T] };
+      if (dj) this.mira = dj;
+      return;
+    }
+    if (this.casa && (di || dj)) {
+      const c = this.en(this.yo.i + di, this.yo.j + dj);
+      if (c === 'A') {
+        this.inventario();
+        suena(this, 'coge');
+        return;
+      }
+      const k = c === 'F' ? this.pt.hecho.hoguera && 'hoguera' : LEVANTA[c];
+      if (k && this.tapa(this.yo.i + di, this.yo.j + dj)) {
+        this.uso = { k, t: performance.now(), o: [(this.yo.j + 1.5) * T, (this.yo.i + 2) * T] };
+        mano.que = 'madera';
+        suena(this, 'paso');
+        return;
+      }
+    }
     if (this.an || this.fin || (this.cog && !ya) || (this.choque && performance.now() - this.choque.t0 < Math.min(480, this.choque.dura)))
       return;
     this.choque = null;
-    if (!di && !dj && !ya && this.en(this.yo.i, this.yo.j) === 'w') {
+    if (!di && !dj && !ya && this.aqui() && this.cabe(this.aqui().k)) {
+      mano.que = this.aqui().k;
       this.cog = { t0: performance.now() };
       suena(this, 'paso');
       return;
@@ -439,25 +576,55 @@ class Nivel {
         y.i += di;
         y.j += dj;
         const c = this.en(y.i, y.j);
-        if (c === 'v') this.ruido(y.i, y.j, OIDO.cristal);
+        if (c === 'v') this.ruido(y.i, y.j, this.pt.traje.botas ? 3 : OIDO.cristal);
+        {
+          const o = this.aqui();
+          if (o?.suelto && !this.cabe(o.k)) this.avisa('No te cabe');
+        }
         if (c === '~' && !this.dev.invencible) {
           this.estalla(y.i, y.j);
           this.fin = 'mina';
         }
       }
       suena(this, 'paso');
-    } else if ('wh'.includes(this.en(y.i, y.j))) {
+    } else if (this.aqui() && this.cabe(this.aqui().k)) {
+      const q = this.aqui();
       this.m[y.i][y.j] = '.';
-      this.mad++;
+      if (q.cat) this.vac.push([y.i, y.j, q.cat]);
+      this.lista.push(q.k);
+      this.mad = this.lista.length;
       this.cogido = t;
       this.mirando = t + 1250;
       suena(this, 'coge');
-      this.ruido(y.i, y.j, OIDO.coger);
+      if (q.ruido) this.ruido(y.i, y.j, q.ruido - (this.pt.traje.guantes ? 1 : 0));
     }
     this.turno++;
-    if (this.en(y.i, y.j) === 'X' && !this.fin) this.fin = 'sale';
+    if (this.en(y.i, y.j) === 'X' && !this.fin) {
+      if (this.casa) {
+        if (this.pt.hecho.mapa) {
+          this.alMapa = t + 260;
+        } else this.vase = t + 320;
+      } else {
+        this.fin = 'sale';
+        this.pt.retos.desp = (this.pt.retos.desp || 0) + this.desp;
+        if (!this.visto) this.pt.retos.limpio = 1;
+      }
+    }
     if (!this.fin) for (const z of this.zs) this.mueve(z);
     this.zs = this.zs.filter((z) => !z.x);
+    for (const z of this.zs) {
+      if (z.e === 'ataca') {
+        z.vio = 1;
+        this.visto = 1;
+      }
+      if (z.e === 'vaga' && z.vio) {
+        z.vio = 0;
+        this.desp++;
+        this.avisa('Lo has despistado');
+        suena(this, 'coge');
+      }
+    }
+    if (this.lug && !this.fin && this.turno % this.lug.cada === 0 && this.zs.length < this.lug.max) this.llega();
     for (const o of [{ a: this.a, i: y.i, j: y.j }, ...this.zs])
       if (o.a.i !== o.i || o.a.j !== o.j)
         for (const [i, j, w] of [
@@ -474,6 +641,7 @@ class Nivel {
       suena(this, this.fin === 'sale' ? 'gana' : 'pierde');
     }
     this.pinta2();
+    if (this.fin && !this.casa) this.apunta();
   }
   estalla(i, j) {
     this.m[i][j] = '.';
@@ -529,15 +697,42 @@ class Nivel {
       q = (s) => z?.querySelector(s);
     if (!q('[data-tur]')) return;
     q('[data-tur]').textContent = 'Turno ' + this.turno;
-    z.querySelectorAll('[data-n="madera"]').forEach((e) => {
-      e.textContent = this.mad || '';
-      e.parentElement.classList.toggle('vac', !this.mad);
+    z.classList.toggle('enclaro', this.casa);
+    {
+      const ba = z.querySelector('[data-hz="accion"]');
+      if (ba) {
+        ba.classList.toggle('lista', !this.casa && !this.fin && !!this.queHago());
+        ba.setAttribute('aria-label', this.casa ? 'Mis objetos' : 'Acción');
+      }
+    }
+    if (!this.haz) guardaP(this);
+    this.mision();
+    const nB = q('.v2.m b');
+    if (nB) {
+      nB.textContent = this.lista.length || '';
+      nB.parentElement.classList.toggle('vac', !this.lista.length);
+    }
+    const hu = this.huecos();
+    z.querySelectorAll('[data-i]').forEach((e, i) => {
+      const k = hu[i],
+        c = e.querySelector('canvas');
+      e.hidden = i >= this.plazas;
+      e.classList.toggle('vac', !k);
+      c.style.visibility = k ? '' : 'hidden';
+      e.querySelector('b').textContent = k ? k[1] : '';
+      if (k) c.dataset.pieza = dibDe(k[0]);
     });
+    const lle = q('[data-llena]');
+    if (lle) {
+      lle.textContent = `${this.lista.length} de ${this.plazas * this.porHueco}`;
+      q('[data-nmo]').textContent = ['Bolsillos', 'Zurrón', 'Mochila', 'Mochila de monte', 'Mochilón'][bolsaDe(this.pt)];
+    }
     const e = this.zs.some((o) => o.e === 'ataca') ? 2 : this.zs.some((o) => o.e === 'busca') ? 1 : 0,
       o = q('[data-ojo]');
     o.dataset.ojo = e;
-    q('[data-ojotxt]').textContent = ['Escondido', 'Te buscan', 'Te ven'][e];
-    z.classList.toggle('coge', 'wh'.includes(this.en(this.yo.i, this.yo.j)));
+    q('[data-ojotxt]').textContent = this.casa ? 'En el claro' : ['Escondido', 'Te buscan', 'Te ven'][e];
+    q('[data-tur]').style.visibility = this.casa ? 'hidden' : '';
+    z.classList.toggle('coge', !!this.aqui() && this.cabe(this.aqui().k));
     const f = q('.finsg');
     f.hidden = !this.fin;
     if (this.fin) {
@@ -548,20 +743,63 @@ class Nivel {
       }, 800);
       const facil = z.querySelector('[data-sw="facil"]')?.getAttribute('aria-checked') === 'true',
         n = this.mad,
-        que =
-          n === 0 ? 'No llevabas nada.' : facil ? `Modo fácil: salvas ${Math.ceil(n / 2)} de ${n} de madera.` : `Pierdes ${n} de madera.`;
+        gana = this.fin === 'sale',
+        salva = gana ? n : facil ? Math.ceil(n / 2) : 0;
+      this.guarda = this.lista.slice(0, salva);
       q('[data-fint]').textContent = { sale: 'Has escapado', pillado: 'Te han pillado', mina: 'Pisaste una mina' }[this.fin];
-      q('[data-find]').textContent = this.fin === 'sale' ? (n ? `Te llevas ${n} de madera.` : 'Te vas con las manos vacías.') : que;
+      q('[data-find]').textContent = !n
+        ? 'No llevabas nada.'
+        : gana
+          ? 'Te lo llevas todo.'
+          : facil
+            ? `Modo fácil: salvas ${salva} de ${n}.`
+            : 'Lo pierdes todo.';
+      q('[data-find]').style.marginBottom = n ? '14px' : '';
+      const lo = q('[data-loot]');
+      if (lo) {
+        lo.replaceChildren(
+          ...['madera', 'chatarra', 'tela', 'piedra']
+            .filter((k) => this.lista.includes(k))
+            .map((k) => {
+              const d = document.createElement('div'),
+                c = document.createElement('canvas'),
+                b = document.createElement('b'),
+                g = this.guarda.filter((x) => x === k).length;
+              d.className = 'hueq' + (g ? '' : ' vac');
+              c.dataset.pieza = dibDe(k);
+              c.style.cssText = 'width:72px;height:66px';
+              b.textContent = gana || g ? g : this.lista.filter((x) => x === k).length;
+              d.append(c, b);
+              return d;
+            }),
+        );
+      }
     }
   }
   dibuja(t, dt) {
+    puesto.traje = this.pt?.traje ? { ...this.pt.traje, bolsa: bolsaDe(this.pt) } : null;
+    try {
+      this.dibuja_(t, dt);
+    } finally {
+      puesto.traje = null;
+    }
+  }
+  dibuja_(t, dt) {
+    if (this.vase && t > this.vase) this.va('1.1');
+    if (this.alMapa && t > this.alMapa) {
+      this.alMapa = 0;
+      this.yo = { i: this.yo.i - 1, j: this.yo.j };
+      this.a = { ...this.yo };
+      this.an = null;
+      abreMapa(this.z0);
+    }
     const Z = window.ZMD;
     if (!Z) return;
     const cv = this.cv,
       w = +cv.dataset.w,
       h = +cv.dataset.h,
       k = 4;
-    if (cv.width !== w * k) {
+    if (cv.width !== w * k || cv.height !== h * k) {
       cv.width = w * k;
       cv.height = h * k;
     }
@@ -573,7 +811,7 @@ class Nivel {
       qy = sua(el / 140),
       qz = sua((el - 90) / 150);
     if (el > 260) this.an = null;
-    if (this.cog && t - this.cog.t0 > 1650) {
+    if (this.cog && t - this.cog.t0 > (this.aqui()?.dura || 1150)) {
       this.cog = null;
       this.juega(0, 0, 1);
     }
@@ -596,10 +834,18 @@ class Nivel {
       return [o * v.dj, o * v.di];
     };
     if (this.vibra && t - this.vibra.t0 > 420) this.vibra = null;
+    const tj = this.casa && this.z0?.querySelector('[data-mis]:not([hidden])'),
+      he = h - (tj ? tj.offsetHeight / (cv.clientWidth / w) + 4 : 0);
     const X = (yo.j + 1.5) * T,
       Y = (yo.i + 1.5) * T,
-      cx = W + M * 2 <= w ? (W - w) / 2 : tope(X - w / 2, -M, W - w + M),
-      cy = H + M * 2 <= h ? (H - h) / 2 : tope(Y - h / 2, -M, H - h + M);
+      cx = this.casa || W + M * 2 <= w ? (W - w) / 2 : tope(X - w / 2, -M, W - w + M),
+      cy = this.casa
+        ? H - 24 <= he
+          ? (H - he) / 2
+          : tope(Y - he / 2, 0, H - he)
+        : H + M * 2 <= he
+          ? (H - he) / 2
+          : tope(Y - he / 2, -M, H - he + M);
     this.cam = this.cam ? [mez(this.cam[0], cx, 0.2), mez(this.cam[1], cy, 0.2)] : [cx, cy];
     p(g, '#1d230f', 0, 0, w, h);
     g.save();
@@ -611,18 +857,8 @@ class Nivel {
       vidaOrla(this, g, t, 0);
     } else g.drawImage(Z.suelo(this.W, this.H, true), 0, 0);
     const P = (i, j) => [(j + 1) * T, (i + 1) * T];
-    for (const [a, b, c, d] of PISO[this.k])
-      for (let i = a; i <= c; i++)
-        for (let j = b; j <= d; j++) {
-          const [x, y] = P(i, j);
-          for (let q = -1; q < 4; q++) {
-            p(g, '#5b4a2c', x - 4, y + q * 4, T + 8, 4);
-            p(g, '#6d5833', x - 4, y + q * 4, T + 8, 1);
-            p(g, '#46371f', x - 4, y + q * 4 + 3, T + 8, 1);
-          }
-          p(g, '#46371f', x + (i % 2 ? 4 : 11), y, 1, 4);
-          p(g, '#46371f', x + (i % 2 ? 12 : 3), y + 8, 1, 4);
-        }
+    if (this.casa) g.drawImage(campo(this), 0, 0);
+    this.vac.forEach(([i, j, k]) => pon(g, 'p_' + k + 'v', (j + 1) * T, (i + 1) * T));
     this.hoyos.forEach(([i, j]) => {
       const [x, y] = P(i, j);
       for (const [c, a, b, w, h] of [
@@ -685,6 +921,7 @@ class Nivel {
             if (!v.has(id(i, j + 1))) p(g, '#ff8a6a', x + 15, y + e, 1, 1);
           }
         }
+        g.globalAlpha = 1;
       }
       g.globalAlpha = 1;
     }
@@ -697,8 +934,11 @@ class Nivel {
             T: cual_('T', i, j),
             B: 'caja',
             o: urb ? 'hidrante' : 'tocon',
+            W: 'zarza' + (1 + ((i * 3 + j * 5) % 3)),
             s: urb ? 'esc' + vario(URB, i, j) : cual_('s', i, j),
-            w: this.cog && i === this.yo.i && j === this.yo.j ? '' : 'madera',
+            ...(RECO[c] || PILA[c]
+              ? { [c]: this.cog && i === this.yo.i && j === this.yo.j ? '' : PILA[c] ? 'p_' + PILA[c] : cualM(RECO[c].k, i, j) }
+              : {}),
           }[c];
         if (c === 's') {
           L.push([
@@ -746,7 +986,7 @@ class Nivel {
         }
         if (d)
           L.push([
-            i + (c === 'w' ? -0.3 : 0),
+            i + (RECO[c] || PILA[c] ? -0.3 : 0),
             () => {
               if ('T'.includes(c) && this.yo.i < i && this.yo.i > i - 3 && Math.abs(this.yo.j - j) < 2) g.globalAlpha = 0.55;
               const [a, b] = tiembla(i, j);
@@ -768,7 +1008,7 @@ class Nivel {
               pon(g, cual_('C', i, j), x + a + e, y + b + f);
             },
           ]);
-        if (c === 'L' && this.en(i, j - 1) !== 'L')
+        if (c === 'L' && this.en(i, j - 1) !== 'L' && !(this.corte?.i === i && this.corte.j === j))
           L.push([
             i,
             () => {
@@ -779,10 +1019,118 @@ class Nivel {
           ]);
       }),
     );
-    this.paredes ??= muros(
-      this.m.map((f) => f.join('')),
-      this.k,
-    );
+    {
+      const q = this.haz || this.uso;
+      this.ocupa = q?.k;
+      if (q) {
+        const [bi, bj] = this.sede(q.k),
+          X_ = (bj + 1) * T + (q.k === 'hoguera' ? 8 : 16),
+          Y_ = (bi + 1) * T + 15,
+          e = t - q.t;
+        if (this.haz) {
+          L.push([bi + 0.1, () => obra(Z, g, q.k, X_, Y_, e, t)]);
+          if (e > OBRA) this.acaba();
+          else
+            for (const [n, a] of [
+              [0, 490],
+              [1, 970],
+              [2, 1450],
+            ])
+              if (e > a && q.n === n) {
+                q.n++;
+                suena(this, 'muro');
+              }
+        } else {
+          L.push([bi + (q.k === 'tienda' || q.k === 'lenera' ? 0.4 : 0.1), () => usa(Z, g, q.k, X_, Y_, e, t, q.o)]);
+          if (e > DURA[q.k]) this.trasUso();
+        }
+      }
+    }
+    if (this.casa) {
+      const lev = Object.keys(SITIOS).filter((k) => this.pt.hecho[k]).length;
+      MALEZA.forEach(([i, j, k], q) => {
+        if (this.m[i][j] !== '.' || q < lev * 2 + (this.pt.hecho.hoguera ? 1 : 0)) return;
+        const [x, y] = P(i, j);
+        L.push([i - 0.2, () => pon(g, k, x, y)]);
+      });
+    }
+    if (this.casa) {
+      this.m.forEach((f, i) =>
+        f.forEach((c, j) => {
+          const [x, y] = P(i, j);
+          if (c === 'A' && this.en(i, j - 1) !== 'A') L.push([i, () => almacen(g, x, y, this.alm)]);
+          for (const q in LEVANTA)
+            if (c === q && this.en(i, j - 1) !== c)
+              if (this.ocupa !== LEVANTA[q])
+                L.push([
+                  i,
+                  () => {
+                    caeSombra(g, NIVEL1[LEVANTA[q]], x + 16, y + 15);
+                    g.drawImage(cosaT(NIVEL1[LEVANTA[q]], t), x - 8, y - 24);
+                  },
+                ]);
+          if (c === 'F') {
+            if (this.en(i, j - 1) === 'F') return;
+            if (!this.pt.hecho.hoguera) {
+              eli(g, '#4c4a22', x + 8, y + 8, 12, 6);
+              eli(g, '#584524', x + 8, y + 8, 10, 5);
+              pi_(g, x - 2, y + 7, 5);
+              pi_(g, x + 12, y + 9, 5);
+              pi_(g, x + 5, y + 11, 5);
+            } else
+              L.push([
+                i,
+                () => {
+                  brillo(g, x + 8, y + 8, 40 + (Math.floor(t / 130) % 2), 0.1, ['#ff9a1f', '#ffb84a', '#ffe08a']);
+                  if (this.ocupa !== 'hoguera') g.drawImage(cosaT(NIVEL1.hoguera, t), x - 16, y - 24);
+                  for (let q = 0; q < 4; q++) {
+                    const e = (t / 1700 + q * 0.27) % 1;
+                    g.globalAlpha = 1 - e;
+                    p(g, e < 0.5 ? '#ffd08a' : '#ff7a2a', x + 8 + S(q * 9 + e * 6) * 5, y - 6 - e * 18, 1, 1);
+                    g.globalAlpha = 1;
+                  }
+                },
+              ]);
+          }
+        }),
+      );
+      this.trae.forEach((k, q) => {
+        if (!k) return;
+        const e = (t - this.trT - q * 170) / 460;
+        if (e < 0) return;
+        if (e >= 1) {
+          this.trae[q] = null;
+          this.alm[k]++;
+          this.mision();
+          suena(this, 'coge');
+          this.saltos = t;
+          return;
+        }
+        let mi = 0,
+          mj = 0;
+        this.m.forEach((f, i) =>
+          f.forEach((c, j) => {
+            if (c === 'A' && !mi) {
+              mi = i;
+              mj = j;
+            }
+          }),
+        );
+        const [x, y] = P(mi, mj);
+        L.push([
+          99,
+          () => {
+            const v = mano.que;
+            mano.que = k;
+            lena(g, Math.round(mez((yo.j + 1.5) * T, x + 16, e)), Math.round(mez((yo.i + 1.2) * T, y + 6, e) - S(e * PI) * 26));
+            mano.que = v;
+          },
+        ]);
+      });
+      this.trae = this.trae.map((k) => k);
+      if (this.trae.length && this.trae.every((k) => !k)) this.trae = [];
+    }
+    this.paredes ??= muros(this.m.map((f) => f.join('')));
     this.paredes.forEach((c, i) =>
       L.push([
         i + 0.05,
@@ -796,7 +1144,7 @@ class Nivel {
             p(g, '#0c0f0866', x, y, 10, 8);
           } // lo que hay justo detras
           g.drawImage(c, T - 1, (i + 1) * T - 12);
-          for (const [q, j, x, y] of V) vidrio(g, q, cualV(i, j), x, y, PARED[zona(this.k, i, j)]);
+          for (const [q, j, x, y] of V) vidrio(g, q, cualV(i, j), x, y, PARED[3]);
         },
       ]),
     );
@@ -825,82 +1173,148 @@ class Nivel {
     const vivo = !(this.fin && this.fin !== 'sale' && el > 220),
       ct = this.cog ? t - this.cog.t0 : -1,
       mira = this.mirando > t ? 1250 - (this.mirando - t) : -1;
-    L.push(
-      vivo
-        ? [
-            yo.i + 0.06,
-            () => {
-              const anda = el < 150 && (this.a.i !== this.yo.i || this.a.j !== this.yo.j),
-                cerca = this.zs.some((z) => z.e === 'ataca');
-              let pose = anda ? (qy < 0.5 ? 'paso1' : 'paso2') : cerca ? Z.sigue(Z.SU, t) : Z.sigue(Z.VIDA_YO, t),
-                ox = 0,
-                oy = 0,
-                F = this.mira,
-                X0 = Math.round(X),
-                Y0 = Math.round(Y + 8) - alza({ a: this.a, i: this.yo.i, j: this.yo.j }, qy);
-              if (ct >= 0) return recoge.rebusca(Z, g, X0, Y0, ct, F, t);
-              else if (mira >= 0 && !anda)
-                pose = mira < 120 ? 'susto1' : mira < 480 ? 'izq' : mira < 620 ? 'base' : mira < 1000 ? 'der' : 'base';
-              if (mira >= 0) F = 1;
-              if (golpe.pose && !(mira >= 0) && ct < 0) pose = golpe.pose;
-              if (golpe.alfa > 0.5 && !golpe.hunde) Z.sombra(g, X, Y + 7);
-              g.save();
-              g.translate(X0 + ox + (golpe.lado || 0), Y0 - (anda ? S(qy * PI) * 3 : 0) - oy - golpe.salto);
-              g.rotate(golpe.giro);
-              g.globalAlpha = golpe.alfa;
-              g.scale(F * golpe.ax, golpe.ay);
-              {
-                const u = golpe.hunde;
-                g.drawImage(Z.elYo(pose), 0, 0, 18, 18 - u, -9, -17 + u, 18, 18 - u);
-              }
-              g.restore();
-              if (golpe.hunde) {
-                p(g, '#7f9a5c', X0 - 8, Y0 - golpe.hunde + 5, 16, 1);
-                p(g, '#a9d6b8', X0 - 5, Y0 - golpe.hunde + 6, 10, 1);
-              }
-              if (golpe.gota > 60) {
-                const q = tope(golpe.gota / 700),
-                  x = X0 + 9,
-                  y = Math.round(Y0 - 15 + q * 6);
-                p(g, K, x - 1, y - 1, 4, 5);
-                p(g, '#a9c6e8', x, y, 2, 3);
-                p(g, '#e8fbff', x, y);
-              }
-              if (this.paja > t) {
-                const u = X0 + Math.round(golpe.lado || 0),
-                  v = Y0 - golpe.salto,
-                  cae = this.paja - t < 500 ? Math.round((500 - this.paja + t) / 60) : 0;
-                g.globalAlpha = tope((this.paja - t) / 300); // un buen manojo: cabeza y hombros
-                const PJ = [
-                  [-8, -16, 1, -0.45, 7, 0],
-                  [-4, -19, 1, 0.35, 6, 1],
-                  [-1, -21, 0.55, 1, 4, 0],
-                  [2, -18, 1, -0.6, 7, 0],
-                  [6, -17, 1, 0.3, 4, 1],
-                  [-3, -18, -0.5, -1, 4, 1],
-                  [-10, -9, 1, 0.5, 5, 0],
-                  [5, -8, 1, -0.5, 5, 1],
-                  [7, -5, 1, 0.3, 3, 0],
-                ];
-                for (const m of [1, 0])
-                  for (const [a, b, dx, dy, l, c] of PJ)
-                    for (let q = 0; q < l; q++) {
-                      const x = Math.round(u + a + dx * q),
-                        y = Math.round(v + b + dy * q + cae);
-                      m ? p(g, K, x - 1, y - 1, 3, 3) : p(g, c ? '#d9b13f' : '#f0dc96', x, y);
+    if (this.corte) {
+      const q = this.corte,
+        e = t - q.t;
+      L.push([Math.max(q.i, this.yo.i) + 0.1, () => tala(Z, g, (q.j + 2) * T, (q.i + 2) * T - 1, e, t, q.o, 'caido')]);
+      if (e > 245 + q.n * 430 && q.n < 3) {
+        q.n++;
+        suena(this, 'muro');
+      }
+      if (e > TALA) this.cortado();
+    }
+    if (this.casa)
+      for (const [k, m] of [
+        ['lenera', 'madera'],
+        ['tendedero', 'tela'],
+      ])
+        if (this.pt.hecho[k] && this.ocupa !== k && this.pt.sal - this.pt.prod[k] >= 3) {
+          const [i, j] = this.sede(k);
+          L.push([98, () => listo(g, (j + 2) * T, (i + 1) * T - 14, m, t)]);
+        }
+    if (!this.ocupa && !this.corte)
+      L.push(
+        vivo
+          ? [
+              yo.i + 0.06,
+              () => {
+                const anda = el < 150 && (this.a.i !== this.yo.i || this.a.j !== this.yo.j),
+                  cerca = this.zs.some((z) => z.e === 'ataca');
+                let pose = anda ? (qy < 0.5 ? 'paso1' : 'paso2') : cerca ? Z.sigue(Z.SU, t) : Z.sigue(Z.VIDA_YO, t),
+                  ox = 0,
+                  oy = 0,
+                  F = this.mira,
+                  X0 = Math.round(X),
+                  Y0 = Math.round(Y + 8) - alza({ a: this.a, i: this.yo.i, j: this.yo.j }, qy);
+                if (this.celebra) {
+                  const q = t - this.celebra.t;
+                  if (q > 1700) this.celebra = null;
+                  else {
+                    Z.sombra(g, X, Y + 7);
+                    const b = q < 300 ? S((q / 300) * PI) * 6 : 0;
+                    muneco(Z, g, 'manos1', X0, Y0 - b, 1);
+                    const D = cosa(this.celebra.k),
+                      v = Math.round(Y0 - 52 - Math.min(6, q / 40));
+                    for (let e = 0; e < 8; e++) {
+                      const a = (e * PI) / 4 + t / 900,
+                        d = 17 + S(t / 200 + e) * 2;
+                      p(g, e % 2 ? '#ffe36b' : '#c8f53c', X0 + Math.cos(a) * d, v + 28 + S(a) * d, 2, 2);
                     }
-                g.globalAlpha = 1;
-              }
-              if (mira >= 0 && mira < 1100) {
-                const q = (mira % 550) / 550,
-                  a = X0 + (mira < 550 ? 8 : -9);
-                p(g, K, a - 1, Y0 - 15 + q * 5, 4, 5);
-                p(g, '#c6f7ff', a, Y0 - 14 + q * 5, 2, 3);
-              }
-            },
-          ]
-        : [this.yo.i, () => g.drawImage(Z.tumba, ...P(this.yo.i, this.yo.j).map((v) => v - 1))],
-    );
+                    g.drawImage(D, X0 - 16, v);
+                    return;
+                  }
+                }
+                if (ct >= 0) {
+                  const o = this.aqui();
+                  if (o) {
+                    mano.que = o.k;
+                    mano.var = this.yo.i * 7 + this.yo.j * 3;
+                    o.cat ? rebusca(Z, g, X0, Y0, ct, F, t, o.cat, o.k) : coge1(Z, g, X0, Y0, ct, F, t);
+                    mano.var = 0;
+                    return;
+                  }
+                } else if (mira >= 0 && !anda)
+                  pose = mira < 120 ? 'susto1' : mira < 480 ? 'izq' : mira < 620 ? 'base' : mira < 1000 ? 'der' : 'base';
+                if (mira >= 0) F = 1;
+                if (golpe.pose && !(mira >= 0) && ct < 0) pose = golpe.pose;
+                const frio = this.casa && !this.pt.hecho.hoguera && !anda;
+                if (frio && !golpe.pose) {
+                  pose = Math.floor(t / 1700) % 3 ? 'manos1' : 'baja';
+                  ox = Math.floor(t / 65) % 2;
+                  const e = (t % 1900) / 900;
+                  if (e < 1) {
+                    g.globalAlpha = 0.7 * (1 - e);
+                    p(g, '#cfe0e8', X0 + 6 * F + e * 7 * F, Y0 - 9 - e * 5, 3, 2);
+                    g.globalAlpha = 1;
+                  }
+                }
+                if (golpe.alfa > 0.5 && !golpe.hunde) Z.sombra(g, X, Y + 7);
+                g.save();
+                g.translate(X0 + ox + (golpe.lado || 0), Y0 - (anda ? S(qy * PI) * 3 : 0) - oy - golpe.salto);
+                g.rotate(golpe.giro);
+                g.globalAlpha = golpe.alfa;
+                g.scale(F * golpe.ax, golpe.ay);
+                {
+                  const u = golpe.hunde;
+                  g.drawImage(Z.elYo(pose), 0, 0, 18, 18 - u, -9, -17 + u, 18, 18 - u);
+                }
+                g.restore();
+                if (bolsaDe(this.pt) === 1 && golpe.alfa > 0.5 && !golpe.giro) {
+                  const u = X0 - 7 * F + ox,
+                    v = Y0 - 6 - (anda ? Math.round(S(qy * PI) * 3) : 0) - Math.round(golpe.salto);
+                  p(g, K, u - 3, v - 1, 7, 7);
+                  p(g, '#c9b27a', u - 2, v, 5, 5);
+                  p(g, '#eddcae', u - 2, v, 5, 1);
+                  p(g, '#6d5833', u - 2, v + 2, 5, 1);
+                  p(g, '#a9443a', u, v + 3, 1, 1);
+                }
+                if (golpe.hunde) {
+                  p(g, '#7f9a5c', X0 - 8, Y0 - golpe.hunde + 5, 16, 1);
+                  p(g, '#a9d6b8', X0 - 5, Y0 - golpe.hunde + 6, 10, 1);
+                }
+                if (golpe.gota > 60) {
+                  const q = tope(golpe.gota / 700),
+                    x = X0 + 9,
+                    y = Math.round(Y0 - 15 + q * 6);
+                  p(g, K, x - 1, y - 1, 4, 5);
+                  p(g, '#a9c6e8', x, y, 2, 3);
+                  p(g, '#e8fbff', x, y);
+                }
+                if (this.paja > t) {
+                  const u = X0 + Math.round(golpe.lado || 0),
+                    v = Y0 - golpe.salto,
+                    cae = this.paja - t < 500 ? Math.round((500 - this.paja + t) / 60) : 0;
+                  g.globalAlpha = tope((this.paja - t) / 300); // un buen manojo: cabeza y hombros
+                  const PJ = [
+                    [-8, -16, 1, -0.45, 7, 0],
+                    [-4, -19, 1, 0.35, 6, 1],
+                    [-1, -21, 0.55, 1, 4, 0],
+                    [2, -18, 1, -0.6, 7, 0],
+                    [6, -17, 1, 0.3, 4, 1],
+                    [-3, -18, -0.5, -1, 4, 1],
+                    [-10, -9, 1, 0.5, 5, 0],
+                    [5, -8, 1, -0.5, 5, 1],
+                    [7, -5, 1, 0.3, 3, 0],
+                  ];
+                  for (const m of [1, 0])
+                    for (const [a, b, dx, dy, l, c] of PJ)
+                      for (let q = 0; q < l; q++) {
+                        const x = Math.round(u + a + dx * q),
+                          y = Math.round(v + b + dy * q + cae);
+                        m ? p(g, K, x - 1, y - 1, 3, 3) : p(g, c ? '#d9b13f' : '#f0dc96', x, y);
+                      }
+                  g.globalAlpha = 1;
+                }
+                if (mira >= 0 && mira < 1100) {
+                  const q = (mira % 550) / 550,
+                    a = X0 + (mira < 550 ? 8 : -9);
+                  p(g, K, a - 1, Y0 - 15 + q * 5, 4, 5);
+                  p(g, '#c6f7ff', a, Y0 - 14 + q * 5, 2, 3);
+                }
+              },
+            ]
+          : [this.yo.i, () => g.drawImage(Z.tumba, ...P(this.yo.i, this.yo.j).map((v) => v - 1))],
+      );
     L.sort((a, b) => a[0] - b[0]).forEach((l) => l[1]());
     if (M) {
       echaOrla(this, g, this.orla.del, t, 0);
@@ -956,9 +1370,17 @@ class Nivel {
     }
     const n = g.createRadialGradient(X, Y, T * 2, X, Y, T * 8);
     n.addColorStop(0, '#0a0e1c00');
-    n.addColorStop(1, '#0a0e1c94');
+    n.addColorStop(1, this.casa && this.pt.hecho.hoguera ? '#0a0e1c48' : '#0a0e1c94');
     g.fillStyle = n;
     g.fillRect(this.cam[0] - 2, this.cam[1] - 2, w + 4, h + 4);
+    if (this.casa) {
+      if (Object.keys(SITIOS).every((k) => this.pt.hecho[k])) luces(g, t);
+      if (!this.pt.hecho.hoguera) {
+        g.globalAlpha = 0.3;
+        p(g, '#0c1c3a', this.cam[0] - 2, this.cam[1] - 2, w + 4, h + 4);
+        g.globalAlpha = 1;
+      }
+    }
     // ondas del ruido, encima de la oscuridad para que se lean bien
     if (this.alarma > t) {
       const [, cx, cy] = this.alCoche,

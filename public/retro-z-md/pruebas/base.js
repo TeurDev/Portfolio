@@ -48,11 +48,12 @@ function contorno(c) {
     for (let x = 0; x < W; x++) if (!o(x, y) && (o(x - 1, y) || o(x + 1, y) || o(x, y - 1) || o(x, y + 1))) p(g, K, x, y);
   return c;
 }
+const TAM = {};
 const cosa = (k) =>
   (hecho[k] ??= (() => {
-    const c = lienzo(48, 40);
-    DIB[k](c.getContext('2d'));
-    return contorno(c);
+    const c = lienzo(...(TAM[k] || [48, 40]));
+    DIB[k](c.getContext('2d'), 0);
+    return (NUEVA.test(k) ? filo : contorno)(c);
   })());
 const filas = (g, c, x, y, an) => an.forEach((a, i) => p(g, c, x - a, y + i, a * 2, 1));
 const rs = (g, c, L) => L.forEach((q) => p(g, c, ...q));
@@ -557,6 +558,17 @@ const DIB = {
       [20, 24, 2, 15],
     ]);
   },
+  puesto: (g) => {
+    rs(g, '#5b4a2c', [[7, 34, 18, 5]]);
+    rs(g, '#46371f', [
+      [7, 34, 18, 1],
+      [7, 38, 18, 1],
+    ]);
+    rs(g, M2, [
+      [6, 32, 2, 7],
+      [24, 32, 2, 7],
+    ]);
+  },
   caja: (g) => {
     rs(g, M2, [[9, 25, 14, 14]]);
     rs(g, M1, [
@@ -642,18 +654,173 @@ function brillo(g, x, y, r, a, C = ['#ff3b20', '#ff6a3c', '#ffb27a']) {
   g.globalAlpha = 1;
 }
 const pon = (g, k, x, y) => g.drawImage(cosa(k), x - 8, y - 24);
+/* Parte 2: materiales. a-d, cuatro ideas de cada uno. Pie en y=39, centro en x=16 */
+const H1 = '#c49560';
+const H2 = '#a47743';
+const H3 = '#7a5530';
+const H4 = '#4e3019';
+const HF = '#ffd08a';
+const G0 = '#d3d6c2';
+const G1 = '#a9ad94';
+const G2 = '#7d826c';
+const G3 = '#565a49';
+const G4 = '#363a30';
+const testa = (g, x, y) => {
+  rs(g, H4, [
+    [x + 1, y, 4, 6],
+    [x, y + 1, 6, 4],
+  ]);
+  rs(g, HF, [[x + 1, y + 1, 4, 4]]);
+  rs(g, H2, [[x + 2, y + 2, 2, 2]]);
+};
+const mano = { que: 'madera', var: 0 };
+/* Formas para dibujar con volumen: poligono, elipse, linea, bola y tronco. Luz arriba a la izquierda */
+const pol = (g, c, P) => {
+  const ys = P.map((q) => q[1]);
+  for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) {
+    const X = [];
+    P.forEach(([x0, y0], i) => {
+      const [x1, y1] = P[(i + 1) % P.length],
+        a = Math.min(y0, y1),
+        b = Math.max(y0, y1);
+      if (y + 0.01 >= a && y + 0.01 < b) X.push(x0 + ((x1 - x0) * (y + 0.01 - y0)) / (y1 - y0));
+    });
+    X.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < X.length; i += 2) {
+      const a = Math.round(X[i]),
+        b = Math.round(X[i + 1]);
+      p(g, c, a, y, b - a + 1, 1);
+    }
+  }
+  P.forEach((q, i) => {
+    const r = P[(i + 1) % P.length];
+    lin(g, c, Math.round(q[0]), Math.round(q[1]), Math.round(r[0]), Math.round(r[1]));
+  });
+};
+const eli = (g, c, x, y, a, b = a) => {
+  for (let v = -Math.ceil(b); v <= Math.ceil(b); v++) {
+    const q = 1 - (v / (b + 0.35)) ** 2;
+    if (q <= 0) continue;
+    const m = Math.round((a + 0.35) * Math.sqrt(q));
+    p(g, c, x - m, y + v, m * 2 + 1, 1);
+  }
+};
+const lin = (g, c, x0, y0, x1, y1, w = 1, h = w) => {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= n; i++) p(g, c, x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, w, h);
+};
+const aro = (g, c, x, y, a, b, w = 2, d = 0, h = PI * 2) => {
+  for (let q = d; q <= h; q += 0.04) p(g, c, x + Math.cos(q) * a - w / 2, y + S(q) * b - w / 2, w, w);
+};
+const bola = (g, [a, b, c], x, y, r, s = r) => {
+  eli(g, K, x, y, r + 1, s + 1);
+  eli(g, c, x, y, r, s);
+  eli(g, b, x - 1, y - 1, r - 1, s - 1);
+  eli(g, a, x - r * 0.35, y - s * 0.4, r * 0.4, s * 0.3);
+};
+const MD = ['#d9a066', '#a8713c', '#74481f', '#4a2b12'];
+const CZ = ['#f2d6a0', '#d3a261', '#9c6a35'];
+const AC = ['#e6ebdc', '#a7b0a3', '#6c766e', '#434b47'];
+const PI_ = ['#d5d8c6', '#a0a590', '#6e7362', '#464a3d'];
+const RJ = ['#f08a6a', '#cc4a3a', '#8f2c2a', '#5c1a1e'];
+const AZ = ['#a6d3e8', '#5b95c4', '#35608f', '#213e63'];
+const LO = ['#fff0c4', '#e2c587', '#b08f52', '#775c2f'];
+const NG = ['#6e7a72', '#454e4a', '#2b312f', '#191d1c'];
+const VR = ['#c3d668', '#87a23c', '#55702a', '#324718'];
+const AM = ['#fff0a0', '#f5c63c', '#bd8420', '#7a5012'];
+const NUEVA = /^[nemi]_/;
+const filo = (c) => {
+  const g = c.getContext('2d'),
+    W = c.width,
+    H = c.height,
+    d = g.getImageData(0, 0, W, H).data,
+    o = (x, y) => {
+      const i = (y * W + x) * 4;
+      return x >= 0 && y >= 0 && x < W && y < H && d[i + 3] > 200 && !(d[i] === 18 && d[i + 1] === 21 && d[i + 2] === 10);
+    },
+    L = [];
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (d[(y * W + x) * 4 + 3] < 100 && (o(x - 1, y) || o(x + 1, y) || o(x, y - 1) || o(x, y + 1))) L.push([x, y]);
+  L.forEach(([x, y]) => p(g, K, x, y));
+  return c;
+};
+const cosaT = (k, t) => {
+  if (!DIB[k] || DIB[k].length < 2) return cosa(k);
+  const f = Math.floor(t / 130) % 8,
+    q = k + '@' + f;
+  return (hecho[q] ??= (() => {
+    const c = lienzo(...(TAM[k] || [48, 40]));
+    DIB[k](c.getContext('2d'), f * 130);
+    return (NUEVA.test(k) ? filo : contorno)(c);
+  })());
+};
+const COLF = { o: '#ff7a2a', a: '#ffb03b', w: '#fff0b0' };
+const testa4 = (g, x, y) => {
+  rs(g, M2, [[x, y, 5, 5]]);
+  rs(g, HF, [
+    [x + 1, y, 3, 5],
+    [x, y + 1, 5, 3],
+  ]);
+  rs(g, M1, [
+    [x + 2, y + 2, 1, 1],
+    [x + 1, y + 4, 3, 1],
+  ]);
+};
+const R1 = '#a9443a';
+const R0 = '#d0695c';
+const R2 = '#7d2f29';
+const A1 = '#5b82b8';
+const A0 = '#8fb0dd';
+const A2 = '#35507a';
+const L1 = '#c9b27a';
+const L0 = '#eddcae';
+const L2 = '#97834f';
+const NEG = '#1a130a';
+/* Los doce materiales. k_: menus (24 x 22, al mismo pixel que el juego). m_: en el suelo, 12 pixeles de ancho. Cara de arriba clara, frente corto y oscuro */
+const T_AM = ['#fff0b0', '#ffd45a', '#c9862e', '#7a4e18'];
+const BLA = ['#f3f6df', '#d3d6c2', '#a9ad94', '#7d826c'];
+const NEU = ['#5d6354', '#454a3e', '#2f332a', '#1f221c'];
+const i_ = (...L) => L[Math.floor(Math.random() * L.length)];
 
 export {
+  A0,
+  A1,
+  A2,
   ABA,
+  AC,
+  AM,
   ARR,
+  AZ,
+  BLA,
+  COLF,
+  CZ,
   D,
   DER,
   DIB,
+  G0,
+  G1,
+  G2,
+  G3,
+  G4,
+  H1,
+  H2,
+  H3,
+  H4,
+  HF,
   IZQ,
   K,
+  L0,
+  L1,
+  L2,
+  LO,
   M1,
   M2,
   M3,
+  MD,
+  NEG,
+  NEU,
+  NG,
   NO,
   O0,
   O1,
@@ -661,20 +828,37 @@ export {
   O3,
   OIDO,
   PI,
+  PI_,
+  R0,
+  R1,
+  R2,
+  RJ,
   S,
   T,
+  TAM,
+  T_AM,
   V1,
   V2,
   VISTA,
+  VR,
+  aro,
   azar,
+  bola,
   brillo,
   cosa,
+  cosaT,
+  eli,
   filas,
+  i_,
   lienzo,
+  lin,
+  mano,
   mez,
   p,
+  pol,
   pon,
   rs,
+  testa,
+  testa4,
   tope,
-  tronco1,
 };
