@@ -17,10 +17,11 @@ import {
   puedeH,
   sigue_,
 } from './partida.js';
-import { MAPAS, diario, nodoHtml, pieza, probador, rollo, tablon, taller } from './paneles.js';
+import { MAPAS, diario, nodoHtml, pieza, probador, tablon, taller } from './paneles.js';
 import { MPEQ, dibDe } from './materiales.js';
 import { Nivel } from './juego.js';
 import { ambiente } from './ambiente.js';
+import { NOMBRE, PRENDA, equipo, manta, puestoYa } from './inventario.js';
 import { oye, suena } from './sonido.js';
 import { ABA, ARR, DER, IZQ, NO, T, TAM, cosaT } from './base.js';
 import { conTraje } from './personaje.js';
@@ -136,6 +137,7 @@ const abreP = (z, k) => {
     n = prin(z);
   if (!m || n.haz) return;
   m.hidden = false;
+  if (k === 'mochila') m._sel = 0;
   if (k === 'mesa') {
     const mi = MISION[n.pt.mis],
       o = HACE.find((h) => puedeH(n.pt, h));
@@ -148,18 +150,43 @@ function pintaP(m, k) {
   const pt = ptDe(m),
     q = (s) => m.querySelector(s);
   if (k === 'cosas') {
-    const L = HACE.filter((h) => h.t === 0 && pt.hecho[h.k]),
-      o = L.find((h) => h.k === m._sel) || L.find((h) => h.k === pt.mano) || L[0],
+    const L = HACE.filter((h) => h.t < 2 && pt.hecho[h.k]),
+      bolsa = BOLSA[m._sel] && pt.hecho[m._sel],
+      o = bolsa ? cosaH(m._sel) : L.find((h) => h.k === m._sel) || L.find((h) => h.k === pt.mano) || L[0],
       B = q('[data-pb="hacer"]');
     m._sel = o?.k;
     q('[data-bn]').textContent = o ? o.n : 'Aún no tienes objetos';
     q('[data-bd]').textContent = o ? o.d : 'Fabrica el primero en la mesa';
-    B.hidden = !o;
+    B.hidden = !o || !!bolsa;
     if (o) {
-      const l = pt.mano === o.k;
-      B.textContent = l ? 'Guardar' : 'Llevar';
+      const l = puestoYa(pt, o.k);
+      B.textContent = o.t ? (l ? 'Quitar' : 'Poner') : l ? 'Guardar' : 'Llevar en la mano';
       B.classList.toggle('v', !l);
     }
+  }
+  if (k === 'mochila') {
+    const n = prin(m.closest('[data-sg]')),
+      hu = n.huecos(),
+      C = n.porHueco,
+      libres = n.plazas - hu.length,
+      aun = [...new Set(hu.filter((h) => h[1] < C).map((h) => NOMBRE[h[0]].toLowerCase()))],
+      E = q('[data-cabe]');
+    m._sel = Math.max(0, Math.min(hu.length - 1, m._sel || 0));
+    const s = hu[m._sel];
+    q('[data-bt]').textContent = ['Bolsillos', 'Zurrón', 'Mochila', 'Mochila de monte', 'Mochilón'][bolsaDe(pt)];
+    E.dataset.cabe = libres ? 0 : aun.length ? 1 : 2;
+    E.textContent = libres
+      ? libres === 1
+        ? 'Queda 1 hueco'
+        : `Quedan ${libres} huecos`
+      : aun.length
+        ? `Sin huecos. Aún cabe ${aun.join(', ').replace(/, ([^,]*)$/, ' y $1')}`
+        : 'Llena. No cabe nada más';
+    q('[data-bn]').textContent = s ? NOMBRE[s[0]] : 'No llevas nada';
+    q('[data-bd]').textContent = s ? `${s[1]} de ${C}` : '';
+    m.querySelectorAll('[data-pb^="suelta"]').forEach((b) => {
+      b.disabled = !s;
+    });
   }
   if (k === 'mesa') {
     m._tab ??= 0;
@@ -180,7 +207,7 @@ function pintaP(m, k) {
                 ? 'Lo llevas en la mano'
                 : 'Colgado en la pared'
               : o.t === 1
-                ? 'Te la pones y te la quitas en la tienda'
+                ? 'Te la pones y te la quitas en la tienda o con el rayo'
                 : BOLSA[o.k] === bolsaDe(pt)
                   ? 'La llevas puesta'
                   : 'Ya tienes una mejor',
@@ -264,9 +291,9 @@ addEventListener(
         y = (e.clientY - r.top) / s,
         h = c._toca.find(([, a, b, w, h]) => x >= a && x <= a + w && y >= b && y <= b + h);
       if (h) {
-        if (k === 'mesa' || k === 'cosas') m._sel = h[0];
+        if (k === 'mesa' || k === 'cosas' || k === 'mochila') m._sel = h[0];
         if (k === 'tienda' && pt.hecho[h[0]]) {
-          const q = { botas: 'botas', guantes: 'guantes', chubasquero: 'lluvia', gorra: 'gorra' }[h[0]];
+          const q = PRENDA[h[0]];
           pt.traje[q] = !pt.traje[q];
           pt._pose = performance.now() + 500;
           if (n) suena(n, 'coge');
@@ -283,10 +310,16 @@ addEventListener(
       pt._pose = performance.now() + 500;
       if (n) suena(n, 'coge');
     }
+    if (b?.dataset.pb?.startsWith('suelta') && n) n.suelta(m._sel, b.dataset.pb === 'sueltat');
     if (b?.dataset.pb === 'hacer' && m._sel) {
       const o = cosaH(m._sel);
       if (pt.hecho[o.k]) {
         if (o.t === 0) pt.mano = pt.mano === o.k ? '' : o.k;
+        else if (k === 'cosas' && PRENDA[o.k]) pt.traje[PRENDA[o.k]] = !pt.traje[PRENDA[o.k]];
+        if (k === 'cosas') {
+          pt._pose = performance.now() + 500;
+          suena(n, 'coge');
+        }
       } else if (puedeH(pt, o)) {
         for (const [a, v] of Object.entries(o.pide)) pt.alm[a] -= v;
         pt.hecho[o.k] = 1;
@@ -444,7 +477,7 @@ function pulsa(b, z) {
   if (h === 'dev') abre(z, 'dev');
   if (h === 'ver') {
     z._v = (z._v || 0) + 1;
-    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.0';
+    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.2';
     if (z._v >= 5) {
       const e = z.querySelector('[data-hz="dev"]');
       e.hidden = false;
@@ -463,40 +496,7 @@ function pulsa(b, z) {
     for (const k of ['madera', 'tela', 'piedra', 'cuerda']) n.pt.alm[k] = (n.pt.alm[k] || 0) + (k === 'cuerda' ? 2 : 6);
     return n.pinta2();
   }
-  if (h === 'hueco') {
-    const i = b.classList.contains('vac') || z._i === b.dataset.i ? '' : b.dataset.i;
-    z._i = i;
-    z.querySelectorAll('[data-i]').forEach((e) => e.setAttribute('aria-pressed', i !== '' && e.dataset.i === i));
-    z.querySelector('.papel').style.visibility = i === '' ? 'hidden' : '';
-    return;
-  }
-  if (h === 'tira') {
-    b.classList.remove('come');
-    void b.offsetWidth;
-    b.classList.add('come');
-    suena(n, 'coge');
-    {
-      const k = n.huecos()[+z._i]?.[0],
-        i = n.lista.lastIndexOf(k);
-      if (i >= 0) n.lista.splice(i, 1);
-    }
-    n.mad = n.lista.length;
-    n.pinta2();
-    if (!n.huecos()[+z._i]) {
-      z._i = '';
-      z.querySelectorAll('[data-i]').forEach((e) => e.setAttribute('aria-pressed', false));
-      setTimeout(() => {
-        z.querySelector('.papel').style.visibility = 'hidden';
-      }, 350);
-    }
-    return;
-  }
-  if (h === 'moch') {
-    z._i = '';
-    z.querySelectorAll('[data-i]').forEach((e) => e.setAttribute('aria-pressed', false));
-    z.querySelector('.papel').style.visibility = 'hidden';
-    abre(z, 'moch');
-  }
+  if (h === 'moch' && !n.fin) return abreP(z, 'mochila');
   if (h === 'casa') {
     z.querySelector('[data-pierde]').textContent = n.mad && !n.fin ? `Pierdes lo que llevas: ${n.mad} ${n.mad > 1 ? 'cosas' : 'cosa'}` : '';
     abre(z, 'casa');
@@ -744,12 +744,14 @@ function bucle(t) {
     const pt = ptDe(m);
     c._toca =
       k === 'cosas'
-        ? rollo(g, w, h, pt, m._sel, t)
-        : k === 'mesa'
-          ? taller(g, w, h, pt, m._sel, t, m._tab || 0)
-          : k === 'tienda'
-            ? probador(g, w, h, pt, t)
-            : diario(g, w, h, pt, t);
+        ? equipo(g, w, h, pt, m._sel, t)
+        : k === 'mochila'
+          ? manta(g, w, h, prin(m.closest('[data-sg]')), m._sel)
+          : k === 'mesa'
+            ? taller(g, w, h, pt, m._sel, t, m._tab || 0)
+            : k === 'tienda'
+              ? probador(g, w, h, pt, t)
+              : diario(g, w, h, pt, t);
   });
   document.querySelectorAll('canvas[data-cabeza]').forEach((c) => {
     const Z = window.ZMD;

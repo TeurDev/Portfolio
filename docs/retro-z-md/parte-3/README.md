@@ -13,7 +13,7 @@ El juego clásico no ha cambiado: todo vive en `public/retro-z-md/pruebas/`.
 - Sales del claro por abajo, buscas materiales y vuelves por la salida del bosque. Si te pillan, lo pierdes (en modo fácil salvas la mitad).
 - Las 7 misiones van abriendo cosas: zurrón, hoguera, mapa, Las Espinas, tienda, mesa y hacha.
 - Los montones se rebuscan: hacen ruido y solo dan lo que hay en ese bosque.
-- Entra otro zombi cada 70 turnos en Bosque Callado y cada 55 en Las Espinas, hasta 3. En las dos primeras misiones empieza uno solo y como mucho hay 2.
+- Cada 35 o 40 turnos entra otro zombi, hasta 4.
 - La partida se guarda sola en el navegador.
 - Sin hoguera se oyen viento, un búho y un lobo. Con hoguera, el fuego y el búho de vez en cuando.
 
@@ -30,8 +30,8 @@ El juego clásico no ha cambiado: todo vive en `public/retro-z-md/pruebas/`.
 
 ## Botones
 
-- **Rayo**: en el claro, tus objetos. Fuera, usa lo que toque (recoger, rebuscar, talar); se enciende cuando puede.
-- **Mazo**: construir. Fuera del claro es la mochila.
+- **Rayo**: en el claro, tu personaje: elige qué llevar en la mano y qué ropa ponerte. Fuera, usa lo que toque (recoger, rebuscar, talar); se enciende cuando puede.
+- **Mazo**: construir. Fuera del claro es la mochila: una manta con lo que llevas y los huecos libres. Lo que sueltas se queda en el suelo.
 - **Opciones, 5 toques en la versión**: Desarrollo, con «Más material» y otras ayudas para probar.
 
 ## Archivos
@@ -45,6 +45,7 @@ El juego clásico no ha cambiado: todo vive en `public/retro-z-md/pruebas/`.
 | `personaje.js` | Ficha de colores, ropa y gestos |
 | `ambiente.js`, `sonido.js` | Ambiente del claro, silbidos y efectos |
 | `materiales.js` | Materiales y montones |
+| `inventario.js` | La manta y el personaje con sus objetos |
 | `paneles.js`, `pagina.js` | Mapa, taller, tienda, diario y botones |
 
 ## Guardado para después

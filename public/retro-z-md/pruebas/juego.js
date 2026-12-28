@@ -30,7 +30,7 @@ import {
 } from './base.js';
 import { CAT, DE_K, PILA, PILA_DE, RECO, catDe, cualM, dibDe } from './materiales.js';
 import { BUSCA, DURF, FIN_, SUELTO, TALA, coge1, lena, muneco, puesto, rebusca, tala } from './personaje.js';
-import { calla, silba } from './ambiente.js';
+import { calla, sonido } from './ambiente.js';
 import { suena } from './sonido.js';
 import { nodoHtml, pieza } from './paneles.js';
 import { abreMapa, abreP } from './pagina.js';
@@ -39,7 +39,7 @@ import { BIT_ESC, CRISTAL, PARED, URB, aviso, cualV, cual_, enterrada, muros, va
 
 class Nivel {
   va(mapa, trae) {
-    if (this.pt?.mis || this.pt?.alm.tela || trae) this.verMis = false;
+    if (SITIO[mapa] || this.pt?.mis || this.pt?.alm.tela || trae) this.verMis = false;
     this.mapa = mapa;
     this.trae = trae || [];
     this.vase = 0;
@@ -106,6 +106,7 @@ class Nivel {
       mira: 1,
       sig: 0,
       hoyos: [],
+      tirado: new Map(),
     });
     this.m = m.map((f) => [...f]);
     if (lug) this.siembra(lug);
@@ -146,6 +147,8 @@ class Nivel {
     const { i, j } = this.yo,
       c = this.en(i, j);
     if (RECO[c]) return { k: RECO[c].k, suelto: 1, dura: SUELTO, ruido: 0 };
+    const caido = this.tirado.get(i * 99 + j)?.at(-1);
+    if (caido && !PILA[c]) return { k: caido, suelto: 1, caido: 1, dura: SUELTO, ruido: 0 };
     if (PILA[c]) {
       const k = this.dentro.get(i * 99 + j),
         a = FIN_[k];
@@ -172,7 +175,7 @@ class Nivel {
     );
     const baraja = (A) => A.sort(() => Math.random() - 0.5);
     baraja(Z)
-      .slice(0, this.pt.mis < 2 ? 1 : q.zs) // las dos primeras misiones, con un solo zombi
+      .slice(0, q.zs)
       .forEach(([i, j]) => {
         this.m[i][j] = 'Z';
       });
@@ -216,6 +219,19 @@ class Nivel {
     const r = this.huecos().length <= this.plazas;
     this.lista = v;
     return r;
+  }
+  // suelta una unidad del monton, o el monton entero, en la casilla donde estas
+  suelta(hueco, todo) {
+    const h = this.huecos()[hueco],
+      a = this.yo.i * 99 + this.yo.j;
+    if (!h || this.casa || this.fin) return;
+    for (let q = todo ? h[1] : 1; q > 0; q--) {
+      this.lista.splice(this.lista.lastIndexOf(h[0]), 1);
+      this.tirado.set(a, [...(this.tirado.get(a) || []), h[0]]);
+    }
+    this.mad = this.lista.length;
+    suena(this, 'coge');
+    this.pinta2();
   }
   avisa(x) {
     const e = this.z0?.querySelector('[data-avi]');
@@ -326,7 +342,7 @@ class Nivel {
     const k = this.uso?.k,
       z = this.z0;
     this.uso = null;
-    if (k === 'banco') calla();
+    calla();
     if (!z?.querySelector('[data-panel]')) return;
     if (k === 'mesa' || k === 'tienda') abreP(z, k);
     if (k === 'hoguera') abreP(z, 'diario');
@@ -368,61 +384,58 @@ class Nivel {
     guardaP(this);
   }
   mision() {
-    // la tarjeta del claro y el contador de fuera
+    // la tarjeta de la mision: en el claro con su boton; fuera, solo lo que llevas
     const z = this.z0,
-      c = z?.querySelector('[data-mis]'),
-      pr = z?.querySelector('[data-prog]');
+      c = z?.querySelector('[data-mis]');
     if (!c) return;
     const m = MISION[this.pt.mis],
       casa = this.casa && !this.fin;
+    const tengo = (k) => this.pt.alm[k] + (casa ? 0 : this.lista.filter((x) => x === k).length);
     const bm = z.querySelector('[data-hz="mision"]'),
       bp = z.querySelector('[data-hz="vermapa"].hud');
     this.verMis ??= !this.pt.mis && !this.pt.alm.tela;
-    bm.hidden = !casa;
+    bm.hidden = !!this.fin || (!casa && !m);
     bp.hidden = !casa || !this.pt.hecho.mapa;
     bm.setAttribute('aria-expanded', !!this.verMis);
     if (this.verMis) this.vista = this.pt.mis;
     bm.classList.toggle(
       'lista',
-      (!!m && this.vista !== this.pt.mis) || (!!m && !m.reto && Object.entries(m.pide).every(([k, v]) => this.pt.alm[k] >= v)),
+      (!!m && this.vista !== this.pt.mis) || (!!m && !m.reto && Object.entries(m.pide).every(([k, v]) => tengo(k) >= v)),
     );
-    c.hidden = !casa || !this.verMis;
-    pr.hidden = this.casa || !!this.fin || !m;
+    c.hidden = !!this.fin || !this.verMis;
     if (!m) {
       c.replaceChildren(nodoHtml(['h2'], 'Hasta aquí la prueba'), nodoHtml(['p'], 'El mapa sigue abierto: ve adonde quieras'));
       return;
     }
-    const req = (lleva) => {
+    const req = () => {
       const L = Object.entries(m.pide).map(([k, v]) => {
-        const n = Math.min(v, this.pt.alm[k] + (lleva ? this.lista.filter((x) => x === k).length : 0));
-        return nodoHtml(['span', n >= v ? 'si' : ''], pieza(dibDe(k), lleva ? 32 : 40), `${n}/${v}`);
+        const n = Math.min(v, tengo(k));
+        return nodoHtml(['span', n >= v ? 'si' : ''], pieza(dibDe(k), 40), `${n}/${v}`);
       });
       if (m.reto) {
-        const n = Math.min(m.reto[1], (this.pt.retos.desp || 0) + (lleva ? this.desp : 0));
-        L.push(nodoHtml(['span', 'rt' + (n >= m.reto[1] ? ' si' : '')], `${lleva ? 'Despistado' : m.reto[0]} ${n}/${m.reto[1]}`));
+        const n = Math.min(m.reto[1], (this.pt.retos.desp || 0) + (casa ? 0 : this.desp));
+        L.push(nodoHtml(['span', 'rt' + (n >= m.reto[1] ? ' si' : '')], `${m.reto[0]} ${n}/${m.reto[1]}`));
       }
       return L;
     };
-    if (casa) {
-      const ok = m.reto || Object.entries(m.pide).every(([k, v]) => this.pt.alm[k] >= v),
-        b = nodoHtml(['button', 'sgb' + (ok ? ' v' : '')], m.reto ? 'Mapa' : ok ? 'Fabricar' : 'Faltan');
-      b.dataset.hz = m.reto ? 'vermapa' : m.ed ? 'construir' : m.mesa ? 'abremesa' : 'fabrica';
-      if (m.ed) b.textContent = 'Construir';
-      if (m.mesa) b.textContent = 'Taller';
-      b.disabled = !ok && !m.ed && !m.mesa;
-      if (m.ed || m.mesa) b.classList.add('v');
-      c.replaceChildren(
-        nodoHtml(
-          ['div', 'mcab'],
-          pieza(
-            m.reto ? 'i_espinas1' : NIVEL1[m.k] || (m.mesa || m.k === 'zurron' ? 'o_' + m.k : dibDe(m.k)),
-            m.mesa || m.k === 'zurron' ? 48 : 64,
-          ),
-          nodoHtml(['div'], nodoHtml(['h2'], m.t), nodoHtml(['p'], m.d)),
+    const ok = m.reto || Object.entries(m.pide).every(([k, v]) => this.pt.alm[k] >= v),
+      b = nodoHtml(['button', 'sgb' + (ok ? ' v' : '')], m.reto ? 'Mapa' : ok ? 'Fabricar' : 'Faltan');
+    b.dataset.hz = m.reto ? 'vermapa' : m.ed ? 'construir' : m.mesa ? 'abremesa' : 'fabrica';
+    if (m.ed) b.textContent = 'Construir';
+    if (m.mesa) b.textContent = 'Taller';
+    b.disabled = !ok && !m.ed && !m.mesa;
+    if (m.ed || m.mesa) b.classList.add('v');
+    c.replaceChildren(
+      nodoHtml(
+        ['div', 'mcab'],
+        pieza(
+          m.reto ? 'i_espinas1' : NIVEL1[m.k] || (m.mesa || m.k === 'zurron' ? 'o_' + m.k : dibDe(m.k)),
+          m.mesa || m.k === 'zurron' ? 48 : 64,
         ),
-        nodoHtml(['div', 'mpie'], nodoHtml(['div', 'breq'], ...req(0)), b),
-      );
-    } else pr.replaceChildren(...req(1));
+        nodoHtml(['div'], nodoHtml(['h2'], m.t), nodoHtml(['p'], m.d)),
+      ),
+      nodoHtml(['div', 'mpie'], nodoHtml(['div', 'breq'], ...req()), ...(casa ? [b] : [])),
+    );
   }
   en(i, j) {
     return this.m[i]?.[j] ?? '#';
@@ -509,6 +522,7 @@ class Nivel {
       return;
     }
     if (this.haz || this.corte) return;
+    if (!this.casa && this.verMis) this.verMis = false; // al seguir jugando se cierra la mision
     if (
       this.lug &&
       (di || dj) &&
@@ -538,7 +552,7 @@ class Nivel {
         this.uso = { k, t: performance.now(), o: [(this.yo.j + 1.5) * T, (this.yo.i + 2) * T] };
         mano.que = 'madera';
         suena(this, 'paso');
-        if (k === 'banco') silba(this);
+        sonido(this, k);
         return;
       }
     }
@@ -592,7 +606,8 @@ class Nivel {
       suena(this, 'paso');
     } else if (this.aqui() && this.cabe(this.aqui().k)) {
       const q = this.aqui();
-      this.m[y.i][y.j] = '.';
+      if (q.caido) this.tirado.get(y.i * 99 + y.j).pop();
+      else this.m[y.i][y.j] = '.';
       if (q.cat) this.vac.push([y.i, y.j, q.cat]);
       this.lista.push(q.k);
       this.mad = this.lista.length;
@@ -627,8 +642,7 @@ class Nivel {
         suena(this, 'coge');
       }
     }
-    if (this.lug && !this.fin && this.turno % this.lug.cada === 0 && this.zs.length < this.lug.max - (this.pt.mis < 2 ? 1 : 0))
-      this.llega();
+    if (this.lug && !this.fin && this.turno % this.lug.cada === 0 && this.zs.length < this.lug.max) this.llega();
     for (const o of [{ a: this.a, i: y.i, j: y.j }, ...this.zs])
       if (o.a.i !== o.i || o.a.j !== o.j)
         for (const [i, j, w] of [
@@ -715,21 +729,6 @@ class Nivel {
     if (nB) {
       nB.textContent = this.lista.length || '';
       nB.parentElement.classList.toggle('vac', !this.lista.length);
-    }
-    const hu = this.huecos();
-    z.querySelectorAll('[data-i]').forEach((e, i) => {
-      const k = hu[i],
-        c = e.querySelector('canvas');
-      e.hidden = i >= this.plazas;
-      e.classList.toggle('vac', !k);
-      c.style.visibility = k ? '' : 'hidden';
-      e.querySelector('b').textContent = k ? k[1] : '';
-      if (k) c.dataset.pieza = dibDe(k[0]);
-    });
-    const lle = q('[data-llena]');
-    if (lle) {
-      lle.textContent = `${this.lista.length} de ${this.plazas * this.porHueco}`;
-      q('[data-nmo]').textContent = ['Bolsillos', 'Zurrón', 'Mochila', 'Mochila de monte', 'Mochilón'][bolsaDe(this.pt)];
     }
     const e = this.zs.some((o) => o.e === 'ataca') ? 2 : this.zs.some((o) => o.e === 'busca') ? 1 : 0,
       o = q('[data-ojo]');
@@ -838,7 +837,7 @@ class Nivel {
       return [o * v.dj, o * v.di];
     };
     if (this.vibra && t - this.vibra.t0 > 420) this.vibra = null;
-    const tj = this.casa && this.z0?.querySelector('[data-mis]:not([hidden])'),
+    const tj = this.z0?.querySelector('[data-mis]:not([hidden])'),
       he = h - (tj ? tj.offsetHeight / (cv.clientWidth / w) + 4 : 0);
     const X = (yo.j + 1.5) * T,
       Y = (yo.i + 1.5) * T,
@@ -930,6 +929,15 @@ class Nivel {
       g.globalAlpha = 1;
     }
     const L = [];
+    for (const [a, l] of this.tirado) {
+      const i = Math.floor(a / 99),
+        j = a % 99,
+        [x, y] = P(i, j);
+      // si lo estas cogiendo, el de arriba ya esta en tus manos
+      l.slice(0, l.length - (this.cog && i === this.yo.i && j === this.yo.j && this.aqui()?.caido ? 1 : 0))
+        .slice(-5)
+        .forEach((k, q) => L.push([i - 0.3 + q / 100, () => pon(g, cualM(k, i, j), x + [0, 3, -3, 1, -1][q], y - q * 2)]));
+    }
     this.m.forEach((f, i) =>
       f.forEach((c, j) => {
         const [x, y] = P(i, j),

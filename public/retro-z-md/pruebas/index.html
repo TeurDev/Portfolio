@@ -88,7 +88,6 @@
           "
           >Turno 0</span
         >
-        <div class="breq" data-prog hidden></div>
         <div data-avi role="status" hidden></div>
         <button class="hud" data-hz="mision" aria-label="Misión" aria-expanded="false" style="left: 8px" hidden>
           <svg class="" width="27" height="27" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">
@@ -196,7 +195,7 @@
                 font-size: 14px;
               "
             >
-              Versión 3.1
+              Versión 3.2
             </button>
           </div>
           <div data-pan="dev" class="panel" hidden>
@@ -218,71 +217,6 @@
               ><button class="sgb" data-hz="fin">Ir a la salida</button><button class="sgb" data-hz="otra">Reiniciar</button>
             </div>
             <div style="margin-top: 10px"><button class="sgb v" data-hz="cierra">Volver al juego</button></div>
-          </div>
-          <div data-pan="moch" class="panel" hidden>
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px">
-              <h2 style="font-size: 24px">
-                <span data-nmo>Bolsillos</span>
-                <span data-llena style="margin-left: 8px; font-size: 16px; font-weight: 400; color: #cfd6a8"></span>
-              </h2>
-              <button
-                data-hz="cierra"
-                aria-label="Cerrar"
-                style="
-                  width: 48px;
-                  height: 48px;
-                  background: #3a4319;
-                  color: #f3f6df;
-                  clip-path: var(--px);
-                  display: grid;
-                  place-items: center;
-                "
-              >
-                <svg width="20" class="" width="27" height="27" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">
-                  <rect x="0" y="0" width="2" height="1" fill="currentColor"></rect>
-                  <rect x="7" y="0" width="2" height="1" fill="currentColor"></rect>
-                  <rect x="0" y="1" width="3" height="1" fill="currentColor"></rect>
-                  <rect x="6" y="1" width="3" height="1" fill="currentColor"></rect>
-                  <rect x="1" y="2" width="3" height="1" fill="currentColor"></rect>
-                  <rect x="5" y="2" width="3" height="1" fill="currentColor"></rect>
-                  <rect x="2" y="3" width="5" height="1" fill="currentColor"></rect>
-                  <rect x="3" y="4" width="3" height="1" fill="currentColor"></rect>
-                  <rect x="2" y="5" width="5" height="1" fill="currentColor"></rect>
-                  <rect x="1" y="6" width="3" height="1" fill="currentColor"></rect>
-                  <rect x="5" y="6" width="3" height="1" fill="currentColor"></rect>
-                  <rect x="0" y="7" width="3" height="1" fill="currentColor"></rect>
-                  <rect x="6" y="7" width="3" height="1" fill="currentColor"></rect>
-                  <rect x="0" y="8" width="2" height="1" fill="currentColor"></rect>
-                  <rect x="7" y="8" width="2" height="1" fill="currentColor"></rect>
-                </svg>
-              </button>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px">
-              <button class="hueq vac" data-hz="hueco" data-i="0" aria-pressed="false" aria-label="Hueco 1">
-                <canvas data-pieza="madera" aria-hidden="true" style="width: 76px; height: 95px"></canvas><b></b></button
-              ><button class="hueq vac" data-hz="hueco" data-i="1" aria-pressed="false" aria-label="Hueco 2">
-                <canvas data-pieza="madera" aria-hidden="true" style="width: 76px; height: 95px"></canvas><b></b></button
-              ><button class="hueq vac" data-hz="hueco" data-i="2" aria-pressed="false" aria-label="Hueco 3">
-                <canvas data-pieza="madera" aria-hidden="true" style="width: 76px; height: 95px"></canvas><b></b></button
-              ><button class="hueq vac" data-hz="hueco" data-i="3" aria-pressed="false" aria-label="Hueco 4">
-                <canvas data-pieza="madera" aria-hidden="true" style="width: 76px; height: 95px"></canvas><b></b></button
-              ><button class="hueq vac" data-hz="hueco" data-i="4" aria-pressed="false" aria-label="Hueco 5">
-                <canvas data-pieza="madera" aria-hidden="true" style="width: 76px; height: 95px"></canvas><b></b></button
-              ><button class="hueq vac" data-hz="hueco" data-i="5" aria-pressed="false" aria-label="Hueco 6">
-                <canvas data-pieza="madera" aria-hidden="true" style="width: 76px; height: 95px"></canvas><b></b></button
-              ><button class="hueq vac" data-hz="hueco" data-i="6" aria-pressed="false" aria-label="Hueco 7">
-                <canvas data-pieza="madera" aria-hidden="true" style="width: 76px; height: 95px"></canvas><b></b></button
-              ><button class="hueq vac" data-hz="hueco" data-i="7" aria-pressed="false" aria-label="Hueco 8">
-                <canvas data-pieza="madera" aria-hidden="true" style="width: 76px; height: 95px"></canvas><b></b>
-              </button>
-            </div>
-            <div style="display: flex; justify-content: flex-end; margin-top: 14px">
-              <div class="papel" style="visibility: hidden; margin: 0">
-                <button data-hz="tira" aria-label="Tirar">
-                  <canvas data-pieza="basura" aria-hidden="true" style="width: 76px; height: 95px"></canvas>
-                </button>
-              </div>
-            </div>
           </div>
           <div data-pan="casa" class="panel" hidden style="text-align: center">
             <h2 style="font-size: 28px">¿Volver a casa?</h2>
@@ -690,15 +624,15 @@
             </svg>
           </button>
         </div>
-        <div class="lamina" data-w="366" data-h="300">
+        <div class="lamina" data-w="366" data-h="472">
           <div>
             <canvas
               data-pcanvas
               data-w="183"
-              data-h="150"
+              data-h="236"
               role="img"
               aria-label="Mis objetos"
-              style="width: 366px; height: 300px; cursor: pointer"
+              style="width: 366px; height: 472px; cursor: pointer"
             ></canvas>
           </div>
         </div>
@@ -711,6 +645,84 @@
           <div style="display: flex; align-items: center; gap: 10px; background: #14180a; padding: 8px 12px 8px 4px">
             <canvas data-pieza="s_mesa1" aria-hidden="true" style="width: 72px; height: 60px; margin-top: -14px"></canvas>
             <p style="font-size: 15px; line-height: 1.3; color: #cfd6a8">Para fabricar o mejorar, ve a la mesa</p>
+          </div>
+        </div>
+      </div>
+      <div class="mapg" data-panel="mochila" hidden>
+        <div class="cab">
+          <h2 data-bt style="font-size: 26px">Mochila</h2>
+          <button
+            data-pb="cierra"
+            aria-label="Cerrar"
+            style="width: 48px; height: 48px; background: #3a4319; color: #f3f6df; clip-path: var(--px); display: grid; place-items: center"
+          >
+            <svg width="20" class="" width="27" height="27" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="0" y="0" width="2" height="1" fill="currentColor"></rect>
+              <rect x="7" y="0" width="2" height="1" fill="currentColor"></rect>
+              <rect x="0" y="1" width="3" height="1" fill="currentColor"></rect>
+              <rect x="6" y="1" width="3" height="1" fill="currentColor"></rect>
+              <rect x="1" y="2" width="3" height="1" fill="currentColor"></rect>
+              <rect x="5" y="2" width="3" height="1" fill="currentColor"></rect>
+              <rect x="2" y="3" width="5" height="1" fill="currentColor"></rect>
+              <rect x="3" y="4" width="3" height="1" fill="currentColor"></rect>
+              <rect x="2" y="5" width="5" height="1" fill="currentColor"></rect>
+              <rect x="1" y="6" width="3" height="1" fill="currentColor"></rect>
+              <rect x="5" y="6" width="3" height="1" fill="currentColor"></rect>
+              <rect x="0" y="7" width="3" height="1" fill="currentColor"></rect>
+              <rect x="6" y="7" width="3" height="1" fill="currentColor"></rect>
+              <rect x="0" y="8" width="2" height="1" fill="currentColor"></rect>
+              <rect x="7" y="8" width="2" height="1" fill="currentColor"></rect>
+            </svg>
+          </button>
+        </div>
+        <div class="lamina" data-w="366" data-h="472">
+          <div>
+            <canvas
+              data-pcanvas
+              data-w="183"
+              data-h="236"
+              role="img"
+              aria-label="Lo que llevas"
+              style="width: 366px; height: 472px; cursor: pointer"
+            ></canvas>
+          </div>
+        </div>
+        <div class="pie">
+          <p class="cabe" data-cabe="0"></p>
+          <div style="display: flex; align-items: baseline; gap: 10px">
+            <h2 data-bn style="font-size: 24px"></h2>
+            <span data-bd style="font-size: 16px; color: #cfd6a8"></span>
+          </div>
+          <div class="suel">
+            <button class="sgb" data-pb="suelta">
+              <svg width="22" viewBox="0 0 11 12" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="4" y="0" width="3" height="1" fill="currentColor"></rect>
+                <rect x="4" y="1" width="3" height="1" fill="currentColor"></rect>
+                <rect x="4" y="2" width="3" height="1" fill="currentColor"></rect>
+                <rect x="4" y="3" width="3" height="1" fill="currentColor"></rect>
+                <rect x="1" y="4" width="9" height="1" fill="currentColor"></rect>
+                <rect x="2" y="5" width="7" height="1" fill="currentColor"></rect>
+                <rect x="3" y="6" width="5" height="1" fill="currentColor"></rect>
+                <rect x="4" y="7" width="3" height="1" fill="currentColor"></rect>
+                <rect x="5" y="8" width="1" height="1" fill="currentColor"></rect>
+                <rect x="0" y="10" width="11" height="1" fill="currentColor"></rect>
+                <rect x="0" y="11" width="11" height="1" fill="currentColor"></rect></svg
+              >Soltar 1</button
+            ><button class="sgb" data-pb="sueltat">
+              <svg width="22" viewBox="0 0 11 12" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="4" y="0" width="3" height="1" fill="currentColor"></rect>
+                <rect x="4" y="1" width="3" height="1" fill="currentColor"></rect>
+                <rect x="4" y="2" width="3" height="1" fill="currentColor"></rect>
+                <rect x="4" y="3" width="3" height="1" fill="currentColor"></rect>
+                <rect x="1" y="4" width="9" height="1" fill="currentColor"></rect>
+                <rect x="2" y="5" width="7" height="1" fill="currentColor"></rect>
+                <rect x="3" y="6" width="5" height="1" fill="currentColor"></rect>
+                <rect x="4" y="7" width="3" height="1" fill="currentColor"></rect>
+                <rect x="5" y="8" width="1" height="1" fill="currentColor"></rect>
+                <rect x="0" y="10" width="11" height="1" fill="currentColor"></rect>
+                <rect x="0" y="11" width="11" height="1" fill="currentColor"></rect></svg
+              >Soltar todo
+            </button>
           </div>
         </div>
       </div>

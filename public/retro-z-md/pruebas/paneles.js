@@ -1,4 +1,4 @@
-// Lo que se dibuja dentro de los paneles: mapa, planos, taller, probador, diario y mis objetos.
+// Lo que se dibuja dentro de los paneles: mapa, planos, taller, probador, diario.
 import {
   A0,
   A1,
@@ -807,59 +807,21 @@ function diario(g, W, H, pt, t) {
   p(g, '#ff9a2e', 5, 5, W - 10, H - 10);
   g.globalAlpha = 1;
 }
-/* Mis objetos: el rollo de tela con lo que ya tienes. Aqui solo se elige; fabricar y mejorar, en la mesa */
-function rollo(g, W, H, pt, sel, t) {
-  g.drawImage(
-    fondoMapa('rollo' + H, W, H, (g) => {
-      p(g, K, 2, 6, W - 4, H - 12);
-      p(g, L2, 3, 7, W - 6, H - 14);
-      p(g, L1, 3, 7, W - 6, H - 17);
-      p(g, L0, 3, 7, W - 6, 1);
-      for (let y = 11; y < H - 12; y += 4) p(g, '#bfa66e', 4, y, W - 8, 1);
-      for (const x of [0, W - 9]) {
-        rs(g, K, [[x, 2, 9, H - 4]]);
-        rs(g, R2, [[x + 1, 3, 7, H - 6]]);
-        rs(g, R1, [[x + 1, 3, 5, H - 6]]);
-        rs(g, R0, [[x + 1, 3, 2, H - 6]]);
-        for (let y = 14; y < H - 10; y += 26) rs(g, L0, [[x + 1, y, 7, 2]]);
-      }
-      for (let x = 12; x < W - 12; x += 6) {
-        p(g, '#a9443a', x, 10, 3, 1);
-        p(g, '#a9443a', x, H - 13, 3, 1);
-      }
-    }),
-    0,
-    0,
-  );
-  const L = HACE.filter((h) => h.t === 0 && pt.hecho[h.k]),
-    cw = 40,
-    ch = 42;
-  return L.map((o, i) => {
-    const x = 12 + (i % 4) * cw,
-      y = 13 + Math.floor(i / 4) * ch,
-      X = x + 8,
-      Y = y + 5;
-    rs(g, '#97834f', [[x + 4, y + 19, cw - 8, 16]]);
-    g.drawImage(siluB('o_' + o.k, '#97834f'), X + 1, Y + 2);
-    g.drawImage(cosa('o_' + o.k), X, Y);
-    rs(g, '#b39b62', [[x + 4, y + 23, cw - 8, 12]]);
-    rs(g, L0, [[x + 4, y + 23, cw - 8, 1]]);
-    rs(g, '#8a7340', [[x + 4, y + 34, cw - 8, 1]]);
-    if (pt.mano === o.k) {
-      const u = x + cw - 13,
-        v = y + 25;
-      rs(g, K, [[u - 1, v - 1, 9, 9]]);
-      rs(g, '#c8f53c', [[u, v, 7, 7]]);
-      rs(g, K, [
-        [u + 2, v + 1, 1, 3],
-        [u + 4, v + 1, 1, 3],
-        [u + 1, v + 3, 5, 3],
-      ]);
-    }
-    if (sel === o.k) esquinas(g, x + 1, y, cw - 3, ch - 4, t);
-    return [o.k, x, y, cw, ch];
-  });
-}
+/* Marco de lo elegido, quieto */
+const marco = (g, x, y, w, h, c = '#c8f53c') => {
+  for (const [a, b, s, q] of [
+    [x, y, 1, 1],
+    [x + w, y, -1, 1],
+    [x, y + h, 1, -1],
+    [x + w, y + h, -1, -1],
+  ]) {
+    const r = (u, v, m, n, k) => p(g, k, Math.min(a + s * u, a + s * (u + m)), Math.min(b + q * v, b + q * (v + n)), m, n);
+    r(-1, -1, 9, 4, K);
+    r(-1, -1, 4, 9, K);
+    r(0, 0, 7, 2, c);
+    r(0, 0, 2, 7, c);
+  }
+};
 const lona = {};
 const fondoMapa = (id, W, H, hace) =>
   (lona[id + W + 'x' + H] ??= (() => {
@@ -1225,4 +1187,4 @@ const pieza = (k, w) => {
   return c;
 };
 
-export { MAPAS, diario, nodoHtml, pieza, probador, rollo, siluB, tablon, taller };
+export { MAPAS, diario, fondoMapa, marco, nodoHtml, pieza, probador, siluB, tablon, taller };

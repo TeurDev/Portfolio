@@ -1,4 +1,5 @@
 // El ambiente del claro. Sin hoguera: viento frio, buho y lobo. Con hoguera: el fuego y, de vez en cuando, el buho.
+import { mez } from './base.js';
 import { oye } from './sonido.js';
 
 const azar = (a, b) => a + Math.random() * (b - a);
@@ -112,19 +113,108 @@ function lobo(c, sale, t, f = azar(300, 345), v = 0.06) {
     12,
   );
 }
-function chasca(c, sale, t, v) {
+// un golpe de aire filtrado. F: [segundo, frecuencia], V: [segundo, volumen]
+function golpe(c, sale, t, Q, F, V, tiembla = 0) {
   const s = c.createBufferSource(),
-    F = c.createBiquadFilter(),
-    G = c.createGain(),
-    d = azar(0.006, 0.03);
+    f = c.createBiquadFilter(),
+    g = c.createGain(),
+    fin = V.at(-1)[0];
   s.buffer = aire(c);
-  F.type = 'bandpass';
-  F.frequency.value = azar(900, 3600);
-  F.Q.value = 1.4;
-  G.gain.setValueAtTime(v, t);
-  G.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  s.connect(F).connect(G).connect(sale);
-  s.start(t, Math.random() * 3.8, d + 0.01);
+  f.type = 'bandpass';
+  f.Q.value = Q;
+  f.frequency.setValueAtTime(F[0][1], t);
+  for (const [q, v] of F.slice(1)) f.frequency.exponentialRampToValueAtTime(v, t + q);
+  g.gain.setValueAtTime(V[0][1], t);
+  for (const [q, v] of V.slice(1)) g.gain.linearRampToValueAtTime(v, t + q);
+  let x = s.connect(f).connect(g);
+  if (tiembla) {
+    const a = c.createGain();
+    a.gain.setValueAtTime(1, t);
+    for (let q = 0; q < fin; q += azar(0.035, 0.075)) a.gain.linearRampToValueAtTime(azar(1 - tiembla, 1), t + q);
+    x = x.connect(a);
+  }
+  x.connect(sale);
+  s.start(t, Math.random() * 2.5, fin + 0.02);
+}
+const chasca = (c, sale, t, v, f = azar(900, 3600)) => {
+  const d = azar(0.006, 0.03);
+  golpe(
+    c,
+    sale,
+    t,
+    1.4,
+    [[0, f]],
+    [
+      [0, v],
+      [d * 0.4, v * 0.3],
+      [d, 0],
+    ],
+  );
+};
+const ascua = (c, sale, t, v) =>
+  golpe(
+    c,
+    sale,
+    t,
+    2.2,
+    [[0, azar(1800, 5200)]],
+    [
+      [0, v],
+      [azar(0.002, 0.006), 0],
+    ],
+  );
+/* Medio segundo de hoguera: crepitar suelto y un chisporroteo finito debajo, sin ruido continuo */
+function hoguera(c, sale, t) {
+  const D = 0.5;
+  for (let i = 0; i < 13; i++) ascua(c, sale, t + azar(0, D), azar(0.03, 0.1));
+  for (let q = -Math.log(1 - Math.random()) / 3; q < D; q -= Math.log(1 - Math.random()) / 3) {
+    chasca(c, sale, t + q, Math.random() < 0.12 ? 0.32 : azar(0.06, 0.16));
+    if (Math.random() < 0.3) chasca(c, sale, t + q + azar(0.02, 0.06), azar(0.05, 0.12));
+  }
+  return D;
+}
+const seco = (c, sale, t, f0, f1, d, v) =>
+  voz(c, sale, t, [
+    [0, f0, 0],
+    [0.002, f0, v],
+    [d * 0.35, mez(f0, f1, 0.35), v * 0.3],
+    [d, f1, 0],
+  ]);
+/* El fogonazo, cuando el tronco cae al fuego */
+function fogonazo(c, sale, t) {
+  golpe(
+    c,
+    sale,
+    t,
+    0.8,
+    [
+      [0, 260],
+      [0.16, 1500],
+      [0.9, 320],
+    ],
+    [
+      [0, 0],
+      [0.09, 0.42],
+      [0.3, 0.2],
+      [0.95, 0],
+    ],
+    0.35,
+  );
+  seco(c, sale, t, 150, 60, 0.22, 0.22);
+  for (let i = 0; i < 9; i++) chasca(c, sale, t + 0.12 + i * azar(0.05, 0.09), azar(0.1, 0.22));
+}
+/* Un martillazo con dos botes. i: que golpe es */
+function martillazo(c, sale, t, i) {
+  const f = [1, 0.97, 1.03, 0.95][i % 4];
+  for (const [q, v] of [
+    [0, 1],
+    [0.095, 0.34],
+    [0.155, 0.15],
+  ]) {
+    seco(c, sale, t + q, 560 * f, 430 * f, 0.08, 0.36 * v);
+    seco(c, sale, t + q, 940 * f, 860 * f, 0.04, 0.16 * v);
+    chasca(c, sale, t + q, 0.36 * v, 1700);
+  }
 }
 
 /* Las dos melodias del banco. [segundo, dura, nota] en semitonos desde el la de 880 */
@@ -148,7 +238,7 @@ const MELODIA = [
   ],
 ];
 let turno = Math.random() < 0.5 ? 0 : 1,
-  silbo = null;
+  suena_ = null;
 function melodia(c, sale, t, k) {
   let antes = null;
   for (const [s, d, q] of MELODIA[k]) {
@@ -169,17 +259,28 @@ function melodia(c, sale, t, k) {
     antes = f;
   }
 }
-function silba(n) {
-  const c = oye(n);
+/* Lo que suena al usar un edificio, a la vez que su animacion */
+const USO = {
+  banco(c, sale, t) {
+    melodia(c, sale, t + 0.5, turno);
+    turno = 1 - turno;
+  },
+  hoguera: (c, sale, t) => fogonazo(c, sale, t + 0.96),
+  mesa(c, sale, t) {
+    for (let i = 0; i < 4; i++) martillazo(c, sale, t + 0.57 + i * 0.46, i);
+  },
+};
+function sonido(n, k) {
+  const c = USO[k] && oye(n);
   if (!c) return;
-  silbo = c.createGain();
-  silbo.connect(c.destination);
-  melodia(c, silbo, c.currentTime + 0.5, turno);
-  turno = 1 - turno;
+  calla();
+  suena_ = c.createGain();
+  suena_.connect(c.destination);
+  USO[k](c, suena_, c.currentTime);
 }
 function calla() {
-  silbo?.gain.setTargetAtTime(0, silbo.context.currentTime, 0.03);
-  silbo = null;
+  suena_?.gain.setTargetAtTime(0, suena_.context.currentTime, 0.03);
+  suena_ = null;
 }
 
 /* capas que suenan siempre por debajo */
@@ -200,8 +301,6 @@ function monta(c) {
     eco: lejos(c, voces),
     grave: soplo(c, viento, 'lowpass', 320, 0.4, 0.09),
     agudo: soplo(c, viento, 'bandpass', 620, 9, 0.12),
-    brasa: soplo(c, fuego, 'lowpass', 420, 0.3, 0.1),
-    llama: soplo(c, fuego, 'bandpass', 900, 0.6, 0.028),
     racha: 0,
     chispa: 0,
     buho: 0,
@@ -250,10 +349,7 @@ function ambiente(n) {
       capa.grave.G.setTargetAtTime(0.05 + q * 0.09, t, 0.9);
       capa.racha = t + azar(1.6, 3.6);
     }
-  } else if (t > capa.chispa) {
-    chasca(c, capa.fuego, t + 0.01, Math.random() < 0.12 ? 0.3 : azar(0.04, 0.13));
-    capa.chispa = t + (Math.random() < 0.35 ? azar(0.02, 0.07) : azar(0.1, 0.55));
-  }
+  } else if (t > capa.chispa - 0.1) capa.chispa = Math.max(capa.chispa, t) + hoguera(c, capa.fuego, Math.max(capa.chispa, t));
 }
 
-export { MELODIA, ambiente, buho, calla, chasca, lejos, lobo, melodia, silba, soplo };
+export { ambiente, buho, calla, fogonazo, hoguera, lejos, lobo, martillazo, melodia, sonido };

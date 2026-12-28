@@ -181,8 +181,8 @@ const sigue_ = (pt, b) => {
 const puede = (pt, b) => sigue_(pt, b) && tieneTodo(pt, b) && (pt.retos[b.reto?.[2]] || 0) >= (b.reto?.[1] || 0);
 /* El claro: misiones y reparto. Bioma: zombis al empezar, cada cuantos turnos entra otro y maximo a la vez */
 const SITIO = {
-  1.1: { mapas: ['linde', 'claro1'], combo: [1, 14], zs: 2, cada: 70, max: 3, hay: ['madera', 'madera', 'tela', 'piedra', 'madera'] },
-  1.2: { mapas: ['zarzal'], combo: [3], zs: 2, cada: 55, max: 3, hay: ['tela', 'tela', 'madera', 'tela', 'madera'] },
+  1.1: { mapas: ['linde', 'claro1'], combo: [1, 14], zs: 2, cada: 40, max: 4, hay: ['madera', 'madera', 'tela', 'piedra', 'madera'] },
+  1.2: { mapas: ['zarzal'], combo: [3], zs: 2, cada: 35, max: 4, hay: ['tela', 'tela', 'madera', 'tela', 'madera'] },
 };
 const MISION = [
   { t: 'Manos vacías', d: 'Busca tela para un zurrón', k: 'zurron', pide: { tela: 2 }, ya: 'Zurrón: ahora caben dos cosas distintas' },
