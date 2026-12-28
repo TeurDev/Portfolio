@@ -1,0 +1,810 @@
+/* Parte 1 de Retro Z-MD (sigilo). Pagina de pruebas. */
+@font-face {
+  font-family: Onest;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fuentes/onest-400.woff2) format("woff2");
+}
+@font-face {
+  font-family: Onest;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url(../fuentes/onest-700.woff2) format("woff2");
+}
+:root {
+  color-scheme: dark;
+  --px: polygon(
+    0 8px,
+    4px 8px,
+    4px 4px,
+    8px 4px,
+    8px 0,
+    calc(100% - 8px) 0,
+    calc(100% - 8px) 4px,
+    calc(100% - 4px) 4px,
+    calc(100% - 4px) 8px,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 4px) calc(100% - 8px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 8px) calc(100% - 4px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    8px calc(100% - 4px),
+    4px calc(100% - 4px),
+    4px calc(100% - 8px),
+    0 calc(100% - 8px)
+  );
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #7d8c42;
+  overscroll-behavior: none;
+}
+button {
+  background: none;
+  color: inherit;
+}
+/* mando debajo; en pantallas anchas, al lado */
+.app {
+  position: relative;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+  display: flex;
+  flex-direction: column;
+  font-family: Onest, system-ui, sans-serif;
+  color: #f3f6df;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.cabecera {
+  height: 72px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tablero {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #14180a;
+  clip-path: var(--px);
+  padding: 8px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.tablero > canvas {
+  touch-action: none;
+}
+.mando {
+  position: relative;
+  flex: none;
+  margin: 0 -12px;
+  padding: 22px 0 38px;
+  display: flex;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.app .sgp {
+  overflow-y: auto;
+  justify-content: safe center;
+}
+@media (max-height: 700px) {
+  .mando {
+    padding: 14px 0 26px;
+  }
+}
+@media (min-width: 820px), (orientation: landscape) and (min-width: 560px) {
+  .app {
+    display: grid;
+    grid-template: 72px 1fr / 1fr 300px;
+    column-gap: 12px;
+  }
+  .tablero {
+    grid-row: 1 / 3;
+    grid-column: 1;
+    margin: 12px 0;
+  }
+  .cabecera {
+    grid-column: 2;
+  }
+  .mando {
+    grid-column: 2;
+    margin: 0;
+    align-self: center;
+    padding: 58px 0 74px;
+  }
+  .panel {
+    max-width: 400px;
+    width: 100%;
+    margin: auto;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .mando {
+    align-self: end;
+    padding: 8px 0 22px;
+  }
+  .rueda {
+    width: 200px;
+    height: 200px;
+  }
+}
+body {
+  margin: 0;
+}
+.app {
+  --disco: polygon(
+    59.65% 0%,
+    59.65% 1.754%,
+    66.67% 1.754%,
+    66.67% 3.509%,
+    70.18% 3.509%,
+    70.18% 5.263%,
+    73.68% 5.263%,
+    73.68% 7.018%,
+    77.19% 7.018%,
+    77.19% 8.772%,
+    78.95% 8.772%,
+    78.95% 10.53%,
+    82.46% 10.53%,
+    82.46% 12.28%,
+    84.21% 12.28%,
+    84.21% 14.04%,
+    85.96% 14.04%,
+    85.96% 15.79%,
+    87.72% 15.79%,
+    87.72% 17.54%,
+    89.47% 17.54%,
+    89.47% 21.05%,
+    91.23% 21.05%,
+    91.23% 22.81%,
+    92.98% 22.81%,
+    92.98% 26.32%,
+    94.74% 26.32%,
+    94.74% 29.82%,
+    96.49% 29.82%,
+    96.49% 33.33%,
+    98.25% 33.33%,
+    98.25% 40.35%,
+    100% 40.35%,
+    100% 59.65%,
+    98.25% 59.65%,
+    98.25% 66.67%,
+    96.49% 66.67%,
+    96.49% 70.18%,
+    94.74% 70.18%,
+    94.74% 73.68%,
+    92.98% 73.68%,
+    92.98% 77.19%,
+    91.23% 77.19%,
+    91.23% 78.95%,
+    89.47% 78.95%,
+    89.47% 82.46%,
+    87.72% 82.46%,
+    87.72% 84.21%,
+    85.96% 84.21%,
+    85.96% 85.96%,
+    84.21% 85.96%,
+    84.21% 87.72%,
+    82.46% 87.72%,
+    82.46% 89.47%,
+    78.95% 89.47%,
+    78.95% 91.23%,
+    77.19% 91.23%,
+    77.19% 92.98%,
+    73.68% 92.98%,
+    73.68% 94.74%,
+    70.18% 94.74%,
+    70.18% 96.49%,
+    66.67% 96.49%,
+    66.67% 98.25%,
+    59.65% 98.25%,
+    59.65% 100%,
+    40.35% 100%,
+    40.35% 98.25%,
+    33.33% 98.25%,
+    33.33% 96.49%,
+    29.82% 96.49%,
+    29.82% 94.74%,
+    26.32% 94.74%,
+    26.32% 92.98%,
+    22.81% 92.98%,
+    22.81% 91.23%,
+    21.05% 91.23%,
+    21.05% 89.47%,
+    17.54% 89.47%,
+    17.54% 87.72%,
+    15.79% 87.72%,
+    15.79% 85.96%,
+    14.04% 85.96%,
+    14.04% 84.21%,
+    12.28% 84.21%,
+    12.28% 82.46%,
+    10.53% 82.46%,
+    10.53% 78.95%,
+    8.772% 78.95%,
+    8.772% 77.19%,
+    7.018% 77.19%,
+    7.018% 73.68%,
+    5.263% 73.68%,
+    5.263% 70.18%,
+    3.509% 70.18%,
+    3.509% 66.67%,
+    1.754% 66.67%,
+    1.754% 59.65%,
+    0% 59.65%,
+    0% 40.35%,
+    1.754% 40.35%,
+    1.754% 33.33%,
+    3.509% 33.33%,
+    3.509% 29.82%,
+    5.263% 29.82%,
+    5.263% 26.32%,
+    7.018% 26.32%,
+    7.018% 22.81%,
+    8.772% 22.81%,
+    8.772% 21.05%,
+    10.53% 21.05%,
+    10.53% 17.54%,
+    12.28% 17.54%,
+    12.28% 15.79%,
+    14.04% 15.79%,
+    14.04% 14.04%,
+    15.79% 14.04%,
+    15.79% 12.28%,
+    17.54% 12.28%,
+    17.54% 10.53%,
+    21.05% 10.53%,
+    21.05% 8.772%,
+    22.81% 8.772%,
+    22.81% 7.018%,
+    26.32% 7.018%,
+    26.32% 5.263%,
+    29.82% 5.263%,
+    29.82% 3.509%,
+    33.33% 3.509%,
+    33.33% 1.754%,
+    40.35% 1.754%,
+    40.35% 0%
+  );
+  --chico: polygon(
+    63.64% 0%,
+    63.64% 4.545%,
+    77.27% 4.545%,
+    77.27% 9.091%,
+    81.82% 9.091%,
+    81.82% 13.64%,
+    86.36% 13.64%,
+    86.36% 18.18%,
+    90.91% 18.18%,
+    90.91% 22.73%,
+    95.45% 22.73%,
+    95.45% 36.36%,
+    100% 36.36%,
+    100% 63.64%,
+    95.45% 63.64%,
+    95.45% 77.27%,
+    90.91% 77.27%,
+    90.91% 81.82%,
+    86.36% 81.82%,
+    86.36% 86.36%,
+    81.82% 86.36%,
+    81.82% 90.91%,
+    77.27% 90.91%,
+    77.27% 95.45%,
+    63.64% 95.45%,
+    63.64% 100%,
+    36.36% 100%,
+    36.36% 95.45%,
+    22.73% 95.45%,
+    22.73% 90.91%,
+    18.18% 90.91%,
+    18.18% 86.36%,
+    13.64% 86.36%,
+    13.64% 81.82%,
+    9.091% 81.82%,
+    9.091% 77.27%,
+    4.545% 77.27%,
+    4.545% 63.64%,
+    0% 63.64%,
+    0% 36.36%,
+    4.545% 36.36%,
+    4.545% 22.73%,
+    9.091% 22.73%,
+    9.091% 18.18%,
+    13.64% 18.18%,
+    13.64% 13.64%,
+    18.18% 13.64%,
+    18.18% 9.091%,
+    22.73% 9.091%,
+    22.73% 4.545%,
+    36.36% 4.545%,
+    36.36% 0%
+  );
+  font-family: Onest, system-ui, sans-serif;
+  color: #f3f6df;
+  box-sizing: border-box;
+}
+.app * {
+  box-sizing: border-box;
+}
+.app button {
+  font: inherit;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.app button:focus-visible {
+  outline: 3px solid #f3f6df;
+  outline-offset: -6px;
+}
+.app canvas {
+  image-rendering: pixelated;
+  display: block;
+}
+.app h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.app p {
+  margin: 0;
+}
+.rueda {
+  position: relative;
+  width: 228px;
+  height: 228px;
+  flex: none;
+}
+.rueda > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  clip-path: var(--disco);
+}
+.rueda .hueco {
+  inset: -5.3%;
+  background: linear-gradient(#68763a 45%, #8d9c50 55%);
+}
+.rueda .som {
+  translate: 0 5.3%;
+  background: #0c0f05;
+}
+.rueda .aro {
+  background: #12150a;
+}
+.rueda .bri {
+  inset: 1.75%;
+  background: #7d8f3f;
+}
+.cara {
+  position: absolute;
+  inset: 3.5% 1.75% 0;
+  clip-path: var(--disco);
+  background: #12150a;
+}
+.rueda .pozo {
+  inset: 28.95%;
+  bottom: 25.4%;
+  background: #12150a;
+  clip-path: var(--chico);
+}
+.rueda .canto {
+  inset: 30.7%;
+  background: #7da01c;
+  clip-path: var(--chico);
+}
+.cara button {
+  position: absolute;
+  inset: 1.4%;
+  background: #3a4319;
+  color: #f3f6df;
+}
+.cara svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 19.5%;
+  height: auto;
+  translate: -50% -50%;
+}
+.cara .arr {
+  clip-path: polygon(50% 50%, 0 0, 100% 0);
+  translate: 0 -1.4%;
+}
+.cara .der {
+  clip-path: polygon(50% 50%, 100% 0, 100% 100%);
+  translate: 1.4% 0;
+}
+.cara .aba {
+  clip-path: polygon(50% 50%, 100% 100%, 0 100%);
+  translate: 0 1.4%;
+}
+.cara .izq {
+  clip-path: polygon(50% 50%, 0 100%, 0 0);
+  translate: -1.4% 0;
+}
+.cara .arr svg {
+  top: 15.5%;
+}
+.cara .der svg {
+  left: 84.5%;
+  rotate: 90deg;
+}
+.cara .aba svg {
+  top: 84.5%;
+  rotate: 180deg;
+}
+.cara .izq svg {
+  left: 15.5%;
+  rotate: 270deg;
+}
+.rueda .esperar {
+  position: absolute;
+  inset: 30.7%;
+  top: 27.2%;
+  bottom: 34.2%;
+  background: #c8f53c;
+  clip-path: var(--chico);
+}
+.esperar canvas {
+  width: 72.8%;
+  height: 72.8%;
+  margin: auto;
+}
+.v2 {
+  position: relative;
+  width: 64px;
+  height: 58px;
+  background: none;
+  color: #f3f6df;
+  display: block;
+}
+.v2 i {
+  position: absolute;
+  left: 0;
+  width: 64px;
+  clip-path: var(--px);
+}
+.v2 .s {
+  top: 8px;
+  height: 50px;
+  background: #0c0f05;
+}
+.v2 .o {
+  top: 0;
+  height: 50px;
+  background: #12150a;
+}
+.v2 .c {
+  left: 4px;
+  width: 56px;
+  top: 4px;
+  height: 42px;
+  background: #3a4319;
+  display: grid;
+  place-items: center;
+  padding-left: 10px;
+}
+.v2 .l {
+  left: 12px;
+  top: 13px;
+  width: 8px;
+  height: 8px;
+  background: #c8f53c;
+  clip-path: none;
+}
+.v2[aria-pressed="true"] .o,
+.v2[aria-pressed="true"] .c {
+  translate: 0 6px;
+}
+.v2[aria-pressed="true"] .c {
+  background: #262c10;
+}
+.v2[aria-pressed="true"] .l {
+  translate: 0 6px;
+  background: #5e2b22;
+}
+[data-boton="F"] .cara .pulsada {
+  background: #c8f53c;
+  color: #14180a;
+}
+[data-boton="F"] .esperar.pulsada {
+  translate: 0 9%;
+  background: #e6ff8a;
+}
+.rel .cara button,
+.rel .cara .pulsada {
+  background: #272f10 !important;
+}
+.rueda.rel .pozo {
+  inset: 28.5%;
+  top: 25%;
+  bottom: 25.4%;
+}
+.rel .cara b {
+  position: absolute;
+  inset: 0;
+  translate: 0 -6px;
+  color: #f3f6df;
+}
+.rel .cara b::before {
+  content: "";
+  position: absolute;
+  inset: -0.8%;
+  clip-path: var(--disco);
+  background: #3a4319;
+}
+.rel .arr b {
+  clip-path: polygon(50% 50%, 0 0, 100% 0);
+}
+.rel .der b {
+  clip-path: polygon(50% 50%, 100% 0, 100% 100%);
+}
+.rel .aba b {
+  clip-path: polygon(50% 50%, 100% 100%, 0 100%);
+}
+.rel .izq b {
+  clip-path: polygon(50% 50%, 0 100%, 0 0);
+}
+.rel .cara svg {
+  margin-top: 3px;
+}
+.rel .pulsada b {
+  translate: 0 0;
+  color: #14180a;
+}
+.rel .pulsada b::before {
+  background: #c8f53c;
+}
+.v2.f .o,
+.v2.f .c {
+  translate: 0 0 !important;
+}
+.v2.f.pulsada .o,
+.v2.f.pulsada .c {
+  translate: 0 6px !important;
+}
+.v2.f[aria-pressed="true"] .l {
+  translate: 0 0;
+}
+.v2 .no,
+[aria-pressed="true"] .si {
+  display: none;
+}
+[aria-pressed="true"] .no {
+  display: block !important;
+  color: #8f9a63;
+}
+.sgp {
+  position: absolute;
+  inset: 0;
+  background: #12150ae6;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 14px;
+}
+.sgp[hidden],
+.sgp [hidden] {
+  display: none !important;
+}
+.sgf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 54px;
+  padding: 6px 4px;
+  border-bottom: 2px solid #333b18;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.sgf small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: #a9b181;
+  margin-top: 2px;
+}
+.sgi {
+  position: relative;
+  width: 64px;
+  height: 36px;
+  flex: none;
+  background: #3a4319;
+  clip-path: var(--px);
+}
+.sgi::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 24px;
+  height: 24px;
+  background: #a9b181;
+}
+.sgi[aria-checked="true"] {
+  background: #6f8f1c;
+}
+.sgi[aria-checked="true"]::before {
+  left: 34px;
+  background: #c8f53c;
+}
+.sgb {
+  width: 100%;
+  min-height: 50px;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  background: #3a4319;
+  color: #f3f6df;
+  clip-path: var(--px);
+}
+.sgb.v {
+  background: #c8f53c;
+  color: #14180a;
+}
+.sgb:active {
+  translate: 0 2px;
+}
+[data-ojo] .c,
+[data-ojo="0"] .a {
+  display: none;
+}
+[data-ojo="0"] .c {
+  display: block;
+}
+[data-ojo="0"] {
+  color: #8f9a63;
+}
+[data-ojo="1"] {
+  color: #ffd45a;
+}
+[data-ojo="2"] {
+  color: #ff6a5e;
+}
+.hueq {
+  position: relative;
+  height: 66px;
+  background: #262c10;
+  clip-path: var(--px);
+  display: grid;
+  place-items: center;
+}
+.hueq.vac canvas {
+  opacity: 0.18;
+}
+.hueq b {
+  position: absolute;
+  right: 7px;
+  bottom: 3px;
+  font-size: 16px;
+}
+.hueq canvas {
+  margin-top: -46px;
+}
+.hueq[aria-pressed="true"] {
+  background: #6f8f1c;
+}
+button.hueq {
+  width: 100%;
+  color: #f3f6df;
+}
+.papel {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 12px;
+  height: 76px;
+}
+.papel button {
+  width: 76px;
+  height: 72px;
+  background: #5e2b22;
+  clip-path: var(--px);
+  display: grid;
+  place-items: center;
+}
+.papel canvas {
+  margin-top: -40px;
+}
+.papel .come canvas {
+  animation: come 0.35s steps(4);
+}
+@keyframes come {
+  30% {
+    transform: scale(1.18, 0.8);
+  }
+  60% {
+    transform: scale(0.9, 1.12);
+  }
+}
+.casita {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  width: 48px;
+  height: 46px;
+  background: none !important;
+  color: #f3f6df;
+}
+.casita i {
+  position: absolute;
+  left: 0;
+  width: 48px;
+  clip-path: var(--px);
+}
+.casita .s {
+  top: 6px;
+  height: 40px;
+  background: #0c0f05;
+}
+.casita .o {
+  top: 0;
+  height: 40px;
+  background: #12150a;
+}
+.casita .c {
+  left: 4px;
+  top: 4px;
+  width: 40px;
+  height: 32px;
+  background: #3a4319;
+  display: grid;
+  place-items: center;
+}
+.casita:active .o,
+.casita:active .c {
+  translate: 0 5px;
+}
+.v2.m .c {
+  padding-left: 0;
+}
+.v2.m b {
+  position: absolute;
+  right: -4px;
+  top: -8px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 5px;
+  background: #c8f53c;
+  color: #14180a;
+  font-size: 15px;
+  line-height: 24px;
+  text-align: center;
+}
+.v2.m.vac b {
+  display: none;
+}
+.v2.m:active .o,
+.v2.m:active .c,
+.v2.m:active svg {
+  translate: 0 6px;
+}
+.esperar .mano2 {
+  display: none;
+}
+.coge .esperar .mano2 {
+  display: block;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 50%;
+  height: auto;
+  color: #14180a;
+}
+.coge .esperar canvas {
+  visibility: hidden;
+}
