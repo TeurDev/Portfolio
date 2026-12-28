@@ -20,7 +20,8 @@ import {
 import { MAPAS, diario, nodoHtml, pieza, probador, rollo, tablon, taller } from './paneles.js';
 import { MPEQ, dibDe } from './materiales.js';
 import { Nivel } from './juego.js';
-import { suena } from './sonido.js';
+import { ambiente } from './ambiente.js';
+import { oye, suena } from './sonido.js';
 import { ABA, ARR, DER, IZQ, NO, T, TAM, cosaT } from './base.js';
 import { conTraje } from './personaje.js';
 
@@ -399,6 +400,7 @@ function pulsa(b, z) {
   if (!n || z.querySelector('[data-mapg]:not([hidden]), [data-obrag]:not([hidden]), [data-panel]:not([hidden])')) return;
   z.dataset.toca = 1;
   ultZ = z;
+  oye(n);
   if (b.dataset.m) return n.juega(...b.dataset.m.split(',').map(Number));
   const h = b.dataset.hz;
   if (h === 'abremesa') {
@@ -604,6 +606,7 @@ for (const f of ['pointerup', 'pointercancel', 'blur'])
     f,
     (e) => {
       clearTimeout(rep);
+      if (f === 'pointerup' && ultZ) oye(prin(ultZ)); // el movil solo deja encender el audio al levantar el dedo
       if (des && f === 'pointerup') {
         const dx = e.clientX - des[0],
           dy = e.clientY - des[1];
@@ -686,7 +689,10 @@ function bucle(t) {
   if (dt < 14) return;
   antes = t;
   ajusta();
-  for (const c of document.querySelectorAll('canvas[data-nivel]')) de(c).dibuja(t, dt);
+  for (const c of document.querySelectorAll('canvas[data-nivel]')) {
+    de(c).dibuja(t, dt);
+    ambiente(de(c));
+  }
   document.querySelectorAll('canvas[data-mapaui]').forEach((c) => {
     if (!c.offsetParent) return;
     const w = +c.dataset.w,

@@ -14,13 +14,25 @@ const TONO = {
   gana: [440, 990, 0.35, 'square', 0.05],
   pierde: [300, 70, 0.5, 'square', 0.05],
 };
+// el audio, si se puede oir. Con mira, solo pregunta: no lo enciende
+function oye(n, mira) {
+  const z = n?.z0;
+  if (!z?.dataset.toca || z.querySelector('[data-vol]')?.getAttribute('aria-pressed') === 'true') return null;
+  try {
+    if (!mira) {
+      audio ??= new AudioContext();
+      if (!document.hidden) audio.resume();
+    }
+    return audio || null;
+  } catch {
+    return null;
+  }
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? audio?.suspend() : audio?.resume()));
 function suena(n, k) {
-  const z = n.z0;
-  if (!z?.dataset.toca || z.querySelector('[data-vol]')?.getAttribute('aria-pressed') === 'true') return;
+  if (!oye(n)) return;
   const [a, b, d, tipo, v] = TONO[k];
   try {
-    audio ??= new AudioContext();
-    audio.resume();
     const o = audio.createOscillator(),
       G = audio.createGain(),
       t = audio.currentTime;
@@ -36,11 +48,8 @@ function suena(n, k) {
 }
 function sirena(n) {
   // alarma de coche: ocho pitidos, agudo y grave
-  const z = n.z0;
-  if (!z?.dataset.toca || z.querySelector('[data-vol]')?.getAttribute('aria-pressed') === 'true') return;
+  if (!oye(n)) return;
   try {
-    audio ??= new AudioContext();
-    audio.resume();
     const t = audio.currentTime + 0.05;
     for (let i = 0; i < 16; i++) {
       const o = audio.createOscillator(),
@@ -60,4 +69,4 @@ function sirena(n) {
   } catch {}
 }
 
-export { sirena, suena };
+export { oye, sirena, suena };

@@ -30,6 +30,7 @@ import {
 } from './base.js';
 import { CAT, DE_K, PILA, PILA_DE, RECO, catDe, cualM, dibDe } from './materiales.js';
 import { BUSCA, DURF, FIN_, SUELTO, TALA, coge1, lena, muneco, puesto, rebusca, tala } from './personaje.js';
+import { calla, silba } from './ambiente.js';
 import { suena } from './sonido.js';
 import { nodoHtml, pieza } from './paneles.js';
 import { abreMapa, abreP } from './pagina.js';
@@ -171,7 +172,7 @@ class Nivel {
     );
     const baraja = (A) => A.sort(() => Math.random() - 0.5);
     baraja(Z)
-      .slice(0, q.zs)
+      .slice(0, this.pt.mis < 2 ? 1 : q.zs) // las dos primeras misiones, con un solo zombi
       .forEach(([i, j]) => {
         this.m[i][j] = 'Z';
       });
@@ -325,6 +326,7 @@ class Nivel {
     const k = this.uso?.k,
       z = this.z0;
     this.uso = null;
+    if (k === 'banco') calla();
     if (!z?.querySelector('[data-panel]')) return;
     if (k === 'mesa' || k === 'tienda') abreP(z, k);
     if (k === 'hoguera') abreP(z, 'diario');
@@ -536,6 +538,7 @@ class Nivel {
         this.uso = { k, t: performance.now(), o: [(this.yo.j + 1.5) * T, (this.yo.i + 2) * T] };
         mano.que = 'madera';
         suena(this, 'paso');
+        if (k === 'banco') silba(this);
         return;
       }
     }
@@ -624,7 +627,8 @@ class Nivel {
         suena(this, 'coge');
       }
     }
-    if (this.lug && !this.fin && this.turno % this.lug.cada === 0 && this.zs.length < this.lug.max) this.llega();
+    if (this.lug && !this.fin && this.turno % this.lug.cada === 0 && this.zs.length < this.lug.max - (this.pt.mis < 2 ? 1 : 0))
+      this.llega();
     for (const o of [{ a: this.a, i: y.i, j: y.j }, ...this.zs])
       if (o.a.i !== o.i || o.a.j !== o.j)
         for (const [i, j, w] of [
