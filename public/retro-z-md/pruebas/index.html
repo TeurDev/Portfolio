@@ -164,6 +164,7 @@
         <button class="mis habla" data-habla data-hz="habla" hidden>
           <canvas class="faz" data-cara aria-hidden="true"></canvas>
           <p><span></span><span class="aun"></span></p>
+          <canvas class="sigue" data-sigue aria-hidden="true"></canvas>
         </button>
         <div class="mis" data-mis hidden></div>
         <div class="mis preg" data-preg role="dialog" aria-label="Salida" hidden></div>
@@ -185,8 +186,8 @@
               ><button class="sgi" role="switch" aria-label="Modo fácil" data-sw="facil" aria-checked="false"></button>
             </div>
             <div style="display: grid; gap: 10px; margin-top: 18px">
-              <button class="sgb v" data-hz="cierra">Continuar</button><button class="sgb" data-hz="otra">Empezar de nuevo</button
-              ><button class="sgb" data-hz="dev" hidden>Desarrollo</button>
+              <button class="sgb v" data-hz="cierra">Continuar</button><button class="sgb" data-hz="ayuda">Ayuda</button
+              ><button class="sgb" data-hz="otra">Empezar de nuevo</button><button class="sgb" data-hz="dev" hidden>Desarrollo</button>
             </div>
             <button
               data-hz="ver"
@@ -200,7 +201,7 @@
                 font-size: 14px;
               "
             >
-              Versión 3.3
+              Versión 3.4
             </button>
           </div>
           <div data-pan="dev" class="panel" hidden>
@@ -445,11 +446,12 @@
                 <rect x="8" y="7" width="1" height="1" fill="currentColor"></rect>
                 <rect x="1" y="8" width="2" height="1" fill="currentColor"></rect>
                 <rect x="0" y="9" width="2" height="1" fill="currentColor"></rect>
-                <rect x="0" y="10" width="1" height="1" fill="currentColor"></rect></svg></i
-            ><b data-n="madera"></b>
+                <rect x="0" y="10" width="1" height="1" fill="currentColor"></rect></svg
+            ></i>
           </button>
         </div>
       </div>
+      <canvas class="senal" data-senal aria-hidden="true" hidden></canvas>
       <div class="mapg" data-mapg data-sel="1.1" hidden>
         <div class="cab">
           <h2 style="font-size: 26px">Mapa</h2>

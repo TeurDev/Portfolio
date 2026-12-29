@@ -138,6 +138,7 @@ const abreP = (z, k) => {
   const m = z.querySelector(`[data-panel="${k}"]`),
     n = prin(z);
   if (!m || n.haz) return;
+  n.guarda_();
   m.hidden = false;
   if (k === 'mochila') m._sel = 0;
   if (k === 'mesa') {
@@ -339,7 +340,7 @@ addEventListener(
             n.verMis = false;
             n.celebra = { k: o.k, t: performance.now() };
           }
-          n.guia.claro();
+          n.guia.sigue();
           suena(n, 'gana');
         }
       }
@@ -353,6 +354,7 @@ const abreObra = (z) => {
   const m = z.querySelector('[data-obrag]'),
     n = prin(z);
   if (!m || n.haz || n.uso) return;
+  n.guarda_();
   m.hidden = false;
   m._sel = (
     EDIFICIO.find((b) => MISION[n.pt.mis]?.ed && b.k === MISION[n.pt.mis].k) ||
@@ -444,9 +446,28 @@ function pulsa(b, z) {
   z.dataset.toca = 1;
   ultZ = z;
   oye(n);
+  const h0 = b.dataset.hz;
   if (b.dataset.hz === 'habla') return n.guia.toca();
   if (b.dataset.hz === 'saleSi') return n.decide(true);
   if (b.dataset.hz === 'saleNo') return n.decide(false);
+  if (h0 === 'ayuda') {
+    abre(z, '');
+    if (n.fin) return;
+    n.preg = null;
+    n.verMis = false;
+    n.pinta2();
+    return n.guia.abreAyuda();
+  }
+  // mientras habla solo cuentan el reloj, los ajustes y el boton del que habla
+  if (n.guia.ayuda && h0 === 'abre') return n.guia.cierraAyuda();
+  if (
+    n.guia.manda &&
+    h0 &&
+    !['abre', 'cierra', 'otra', 'ver', 'dev', 'sihome'].includes(h0) &&
+    !(h0 === 'mision' && n.verMis) &&
+    !n.guia.vale(h0)
+  )
+    return;
   if (n.preg && !['abre', 'cierra', 'otra', 'ver', 'dev'].includes(b.dataset.hz) && !b.dataset.sw) return;
   if (b.dataset.m) return n.juega(...b.dataset.m.split(',').map(Number));
   const h = b.dataset.hz;
@@ -462,11 +483,17 @@ function pulsa(b, z) {
   }
   if (h === 'mision') {
     n.verMis = !n.verMis;
+    n.pt.oido.vermision = 1;
+    n.guia.sigue();
     return n.mision();
   }
   if (h === 'fabrica') return n.fabrica();
   if (h === 'construir' || (h === 'moch' && n.casa)) return abreObra(z);
-  if (h === 'vermapa') return abreMapa(z);
+  if (h === 'vermapa') {
+    n.pt.oido.vermapa = 1;
+    n.guia.sigue();
+    return abreMapa(z);
+  }
   if (h === 'otra' && !b._ya) {
     const x = b.textContent;
     b._ya = 1;
@@ -493,7 +520,7 @@ function pulsa(b, z) {
   if (h === 'dev') abre(z, 'dev');
   if (h === 'ver') {
     z._v = (z._v || 0) + 1;
-    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.3';
+    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.4';
     if (z._v >= 5) {
       const e = z.querySelector('[data-hz="dev"]');
       e.hidden = false;
@@ -512,7 +539,7 @@ function pulsa(b, z) {
     for (const k of ['madera', 'tela', 'piedra', 'cuerda']) n.pt.alm[k] = (n.pt.alm[k] || 0) + (k === 'cuerda' ? 2 : 6);
     return n.pinta2();
   }
-  if (h === 'moch' && !n.fin && !n.guia.manda) return abreP(z, 'mochila');
+  if (h === 'moch' && !n.fin) return abreP(z, 'mochila');
   if (h === 'casa') {
     z.querySelector('[data-pierde]').textContent = n.mad && !n.fin ? `Pierdes lo que llevas: ${n.mad} ${n.mad > 1 ? 'cosas' : 'cosa'}` : '';
     abre(z, 'casa');
@@ -554,6 +581,8 @@ addEventListener(
   (e) => {
     const z = e.target.closest?.('[data-sg]');
     if (!z || e.button) return;
+    z.dataset.toca = 1;
+    ultZ = z;
     const b = e.target.closest('button');
     if (b && !b.dataset.m) return;
     if (b) {
@@ -648,13 +677,19 @@ addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === 'Escape') && !e.target.closest?.('button')) {
     const n = prin(ultZ || document.querySelector('[data-sg]'));
     if (n?.preg) return n.decide(e.key === 'Enter');
+    if (n?.guia.linea && e.key === 'Enter') return n.guia.toca();
+    if (n?.guia.ayuda) return n.guia.cierraAyuda();
   }
   const m = { ArrowUp: ARR, ArrowDown: ABA, ArrowLeft: IZQ, ArrowRight: DER, ' ': NO }[e.key],
     z = ultZ || document.querySelector('[data-sg]');
   if (m && z) {
     e.preventDefault();
     if (z.querySelector('[data-panel]:not([hidden]), [data-mapg]:not([hidden]), [data-obrag]:not([hidden])')) return;
+    if (e.repeat && prin(z)?.guia.manda) return;
     z._rep = e.repeat;
+    z.dataset.toca = 1;
+    ultZ = z;
+    oye(prin(z));
     prin(z)?.juega(...m);
     z._rep = 0;
   }

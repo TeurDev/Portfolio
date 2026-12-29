@@ -354,7 +354,7 @@ class Nivel {
     if (k === 'hoguera') this.pt.reciente = 1;
     if (k in this.pt.prod) this.pt.prod[k] = this.pt.sal;
     suena(this, 'gana');
-    this.guia.claro();
+    this.guia.sigue();
     this.pinta2();
   }
   inventario() {
@@ -415,6 +415,12 @@ class Nivel {
     this.contada = true;
     guardaP(this);
   }
+  /* lo que iba volando al almacen llega ya */
+  guarda_() {
+    if (!this.casa) return;
+    for (const k of this.trae) if (k) this.alm[k]++;
+    this.trae = [];
+  }
   /* hay algo delante del tablero */
   tapado() {
     const z = this.z0;
@@ -432,15 +438,6 @@ class Nivel {
       this.alMapa = performance.now() + 260;
       return;
     }
-    if (this.casa) {
-      // con cosas por coger o por construir, el espiritu no te deja ir
-      const L = this.guia.suelto().length;
-      if (L || !faltan(this.pt, this.trae).length) {
-        this.guia.dicho.clear();
-        this.guia.claro();
-        return;
-      }
-    }
     this.preg = pregunta(this);
     this.verMis = false;
     this.pinta2();
@@ -448,6 +445,8 @@ class Nivel {
   decide(si) {
     if (!this.preg) return;
     this.preg = null;
+    this.guia.cola = [];
+    this.guia.linea = null;
     this.guia.quieto = performance.now();
     if (!si) return this.pinta2();
     if (this.casa) {
@@ -625,7 +624,14 @@ class Nivel {
   }
   juega(di, dj, ya) {
     if (this.preg || this.alMapa || this.vase) return;
-    if (this.guia.manda) return this.guia.toca();
+    if (this.guia.manda) {
+      if (this.verMis) {
+        this.verMis = false;
+        return this.mision();
+      }
+      if ((!di && !dj) || this.guia.aparece) this.guia.toca();
+      return;
+    }
     this.guia.quieto = performance.now();
     if (this.uso) {
       if (performance.now() - this.uso.t > 450 && !this.z0?._rep) this.trasUso();
@@ -982,6 +988,12 @@ class Nivel {
     this.cam = this.cam ? [mez(this.cam[0], cx, 0.2), mez(this.cam[1], cy, 0.2)] : [cx, cy];
     p(g, '#1d230f', 0, 0, w, h);
     g.save();
+    const G_ = this.bum.find((b) => b.grande && t > b.t),
+      gt = G_ ? t - G_.t : 1e9;
+    if (gt < 420 && this.z0?.querySelector('[data-sw="temblor"]')?.getAttribute('aria-checked') !== 'false') {
+      const u = S(gt * 0.9) * 4 * (1 - gt / 420);
+      g.translate(Math.round(u), Math.round(u * 0.6));
+    }
     g.translate(-Math.round(this.cam[0] * k) / k, -Math.round(this.cam[1] * k) / k);
     if (M) {
       this.orla ??= haceOrla(this);
@@ -992,6 +1004,7 @@ class Nivel {
     const P = (i, j) => [(j + 1) * T, (i + 1) * T];
     if (this.casa) g.drawImage(campo(this), 0, 0);
     this.vac.forEach(([i, j, k]) => pon(g, 'p_' + k + 'v', (j + 1) * T, (i + 1) * T));
+    this.guia.senda(g, t);
     this.hoyos.forEach(([i, j]) => {
       const [x, y] = P(i, j);
       for (const [c, a, b, w, h] of [
@@ -1014,7 +1027,7 @@ class Nivel {
           tierra.gama = GAMA[this.sue];
           enterrada(
             g,
-            this.lug?.tuto ? (i === 2 && j === 3 ? 4 : 3) : i + j < 12 ? 3 : i + j < 23 ? 4 : 5,
+            this.lug?.tuto ? (i === 2 && j === 2 ? 4 : 3) : i + j < 12 ? 3 : i + j < 23 ? 4 : 5,
             x,
             y,
             t,
@@ -1521,8 +1534,33 @@ class Nivel {
         p(g, c, x - 1, y, 3, 1);
         p(g, c, x, y - 1, 1, 3);
       }
-    this.bum = this.bum.filter((b) => t - b.t < 520);
+    this.bum = this.bum.filter((b) => t - b.t < (b.grande ? 850 : 520));
     for (const b of this.bum) {
+      if (b.grande && t >= b.t) {
+        // la del cuento, pegada a ti: destello y trozos por todas partes
+        const q = (t - b.t) / 850,
+          x = (b.j + 1.5) * T,
+          y = (b.i + 1.5) * T;
+        if (t - b.t < 90) {
+          g.globalAlpha = 0.55;
+          p(g, '#fff6d8', this.cam[0] - 6, this.cam[1] - 6, w + 12, h + 12);
+        }
+        for (let a = 0; a < 46; a++) {
+          const r = (8 + (a % 7) * 5) * (1 - (1 - q) ** 2) * 1.1,
+            l = Math.round(7 * (1 - q)) + 1;
+          g.globalAlpha = Math.min(1, (1 - q) * 2);
+          p(
+            g,
+            a % 4 === 0 ? '#3a2c16' : q < 0.2 ? '#fff6c8' : a % 3 ? '#ff7a2a' : '#ffd08a',
+            Math.round(x + Math.cos(a * 2.4) * r - l / 2),
+            Math.round(y - 3 + S(a * 2.4) * r * 0.8 - q * 12),
+            l,
+            l,
+          );
+        }
+        g.globalAlpha = 1;
+        continue;
+      }
       const q = tope((t - b.t) / 520),
         r = 6 + q * 18;
       if (t < b.t) continue;
