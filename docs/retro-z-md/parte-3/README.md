@@ -51,3 +51,19 @@ El juego clásico no ha cambiado: todo vive en `public/retro-z-md/pruebas/`.
 ## Guardado para después
 
 Tutorial, los otros biomas, y el dibujo de espaldas propio y la gorra ajustada de los otros 7 personajes.
+
+## Tutorial (versión 3.3)
+
+Las cuatro primeras misiones enseñan a jugar y tienen mapa propio, siempre igual y sin zombis que entren después.
+
+| Misión | Pide | Mapa | Enseña |
+| --- | --- | --- | --- |
+| La primera noche | 2 madera, 2 piedra | `t1` | Ruido y ojo de arriba |
+| Manos a la obra (mesa) | 2 madera | `t2` | Esconderse en arbustos |
+| Manos vacías (zurrón, en la mesa) | 2 tela | `t3` | Soltar cosas |
+| Trazar el camino (mapa, en la mesa) | 2 tela, 1 madera | `t4` | Minas |
+
+- `tutorial.js`: el espíritu, su aparición, lo que dice (`GUION` fuera, `CLARO` en el claro), el reflejo dorado y la pregunta al salir.
+- `salida.js`: el farol del claro y la flecha con luciérnagas del bosque.
+- Si te pillan en el tutorial se repite el mapa; no cuenta como salida.
+- La misión actual es siempre la primera sin hacer (`avanza` en `partida.js`), también al cargar partidas con el orden antiguo.

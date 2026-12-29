@@ -785,6 +785,13 @@ function haceOrla(n) {
     for (let x = x0 - 6; x <= x1 + 7; x += (x1 - x0 + 12) / Math.round((x1 - x0) / 30))
       for (const y of [y0 - 4, y1 + 9]) P.push([x, y, R() < 0.3]);
     for (let y = y0 + 22; y < y1; y += 30) P.push([x0 - 6, y, R() < 0.3], [x1 + 6, y, R() < 0.3]);
+    // en el claro, el primer poste a la derecha de la salida es el farol
+    if (n.casa) {
+      const q = P.filter((q) => q[1] === y1 + 9 && q[0] > sx).sort((a, b) => a[0] - b[0])[0];
+      q[0] = sx + 20;
+      q[2] = false;
+      q.farol = 1;
+    }
     n.vallas = (g) => {
       const fila = (y) => P.filter((q) => q[1] === y).sort((a, b) => a[0] - b[0]),
         col = (s) => P.filter((q) => Math.abs(q[0] - (s ? x1 + 6 : x0 - 6)) < 2).sort((a, b) => a[1] - b[1]);
@@ -799,7 +806,7 @@ function haceOrla(n) {
           }
     };
     n.vallas(f);
-    P.forEach(
+    P.filter((q) => !q.farol).forEach(
       ([x, y, v]) =>
         (y === y0 - 4 ? [0] : y === y1 + 9 ? [1] : [x < x0 ? 2 : 3])
           .concat(y === y0 - 4 || y === y1 + 9 ? (x < x0 ? [2] : x > x1 ? [3] : []) : [])

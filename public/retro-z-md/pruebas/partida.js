@@ -4,7 +4,7 @@
 const EDIFICIO = [
   { k: 'hoguera', n: 'Hoguera', d: 'Te calienta y abre lo demás', pide: { madera: 2, piedra: 2 } },
   { k: 'tienda', n: 'Tienda', d: 'Para cambiar de aspecto', pide: { madera: 4, tela: 4 } },
-  { k: 'mesa', n: 'Mesa de trabajo', d: 'Para fabricar herramientas', pide: { madera: 4, piedra: 2 } },
+  { k: 'mesa', n: 'Mesa de trabajo', d: 'Para fabricar herramientas', pide: { madera: 2 } },
   { k: 'banco', n: 'Banco', d: 'Para sentarte junto al fuego', pide: { madera: 3 } },
   { k: 'lenera', n: 'Leñera', d: 'Da 1 madera cada 3 salidas', pide: { madera: 6 } },
   { k: 'tendedero', n: 'Tendedero', d: 'Da 1 tela cada 3 salidas', pide: { madera: 2, cuerda: 2 } },
@@ -13,6 +13,7 @@ const puedeEd = (pt, b) =>
   !pt.hecho[b.k] && (b.k === 'hoguera' || pt.hecho.hoguera) && Object.entries(b.pide).every(([k, v]) => (pt.alm[k] || 0) >= v);
 /* Todo lo que se fabrica en la mesa */
 const HACE = [
+  { k: 'mapa', t: 0, n: 'Mapa', d: 'Eliges adónde ir', pide: { tela: 2, madera: 1 }, fijo: 1 },
   { k: 'hacha', t: 0, n: 'Hacha', d: 'Corta troncos caídos', pide: { madera: 2, piedra: 2 } },
   { k: 'tirachinas', t: 0, n: 'Tirachinas', d: 'Hace ruido lejos y los distrae', pide: { madera: 2, cuerda: 2 } },
   { k: 'gancho', t: 0, n: 'Gancho', d: 'Coge un material a 2 casillas', pide: { cuerda: 4, piedra: 1 } },
@@ -53,7 +54,9 @@ const cargaP = (n) => {
     if (d?.v !== 1) return null;
     const b = nueva();
     n.vista = d.vista;
-    return { ...b, ...d.pt, traje: { ...b.traje, ...d.pt.traje }, alm: { ...b.alm, ...d.pt.alm }, prod: { ...b.prod, ...d.pt.prod } };
+    const pt = { ...b, ...d.pt, traje: { ...b.traje, ...d.pt.traje }, alm: { ...b.alm, ...d.pt.alm }, prod: { ...b.prod, ...d.pt.prod } };
+    avanza(pt);
+    return pt;
   } catch {
     return null;
   }
@@ -183,11 +186,17 @@ const puede = (pt, b) => sigue_(pt, b) && tieneTodo(pt, b) && (pt.retos[b.reto?.
 const SITIO = {
   1.1: { mapas: ['linde', 'claro1'], combo: [1, 14], zs: 2, cada: 40, max: 4, hay: ['madera', 'madera', 'tela', 'piedra', 'madera'] },
   1.2: { mapas: ['zarzal'], combo: [3], zs: 2, cada: 35, max: 4, hay: ['tela', 'tela', 'madera', 'tela', 'madera'] },
+  // el tutorial: siempre iguales y sin que entre nadie mas. zombi: quieto o de ronda
+  t1: { tuto: 1, mapas: ['t1'], lados: [2, 10, 2, 2], sue: 9, zombi: 'quieto' },
+  t2: { tuto: 2, mapas: ['t2'], lados: [5, 5, 5, 5], sue: 1, zombi: 'ronda' },
+  t3: { tuto: 3, mapas: ['t3'], lados: [2, 2, 10, 2], sue: 3, zombi: 'quieto' },
+  t4: { tuto: 4, mapas: ['t4'], lados: [10, 3, 10, 3], sue: 4, zombi: 'quieto' },
 };
 const MISION = [
-  { t: 'Manos vacías', d: 'Busca tela para un zurrón', k: 'zurron', pide: { tela: 2 }, ya: 'Zurrón: ahora caben dos cosas distintas' },
   { t: 'La primera noche', d: 'Enciende una hoguera', k: 'hoguera', ed: 1, pide: { madera: 2, piedra: 2 }, ya: 'Ya no tiemblas' },
-  { t: 'Trazar el camino', d: 'Dibuja un mapa en tela', k: 'mapa', pide: { tela: 2, madera: 1 }, ya: 'Ahora eliges adónde ir' },
+  { t: 'Manos a la obra', d: 'Monta la mesa de trabajo', k: 'mesa', ed: 1, pide: { madera: 2 }, ya: 'Ya puedes fabricar' },
+  { t: 'Manos vacías', d: 'Hazte un zurrón en la mesa', k: 'zurron', mesa: 1, pide: { tela: 2 }, ya: 'Ahora caben dos cosas distintas' },
+  { t: 'Trazar el camino', d: 'Dibuja un mapa en la mesa', k: 'mapa', mesa: 1, pide: { tela: 2, madera: 1 }, ya: 'Ahora eliges adónde ir' },
   {
     t: 'Tierra de espinas',
     d: 'Abre Las Espinas en el mapa',
@@ -197,9 +206,18 @@ const MISION = [
     ya: 'Las Espinas, abierto',
   },
   { t: 'Bajo la lona', d: 'Levanta la tienda', k: 'tienda', ed: 1, pide: { madera: 4, tela: 4 }, ya: 'Ya puedes cambiarte' },
-  { t: 'Manos a la obra', d: 'Monta la mesa de trabajo', k: 'mesa', ed: 1, pide: { madera: 4, piedra: 2 }, ya: 'Ya puedes fabricar' },
   { t: 'El filo', d: 'Hazte un hacha en la mesa', k: 'hacha', mesa: 1, pide: { madera: 2, piedra: 2 }, ya: 'Corta los troncos caídos' },
 ];
+/* La mision que toca es siempre la primera sin hacer, aunque te hayas adelantado con alguna de despues */
+const avanza = (pt) => {
+  const i = MISION.findIndex((m) => !pt.hecho[m.k] && !pt.abiertos.includes(m.k));
+  pt.mis = i < 0 ? MISION.length : i;
+};
+/* Lo que falta para la mision, contando lo que llevas encima: [[material, cuanto]] */
+const faltan = (pt, lista) =>
+  Object.entries(MISION[pt.mis]?.pide || {})
+    .map(([k, v]) => [k, v - (pt.alm[k] || 0) - lista.filter((x) => x === k).length])
+    .filter((f) => f[1] > 0);
 const nueva = () => ({
   alm: { madera: 0, chatarra: 0, tela: 0, piedra: 0 },
   hecho: {},
@@ -228,10 +246,12 @@ export {
   MISION,
   SITIO,
   ZONA_N,
+  avanza,
   bio,
   bolsaDe,
   cargaP,
   cosaH,
+  faltan,
   guardaP,
   nueva,
   previa,

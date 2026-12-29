@@ -163,7 +163,7 @@ function manta(g, W, H, n, sel) {
   return toca;
 }
 /* Lo que aun no llevas puesto ni en la mano */
-const guardados = (pt) => HACE.filter((h) => h.t < 2 && pt.hecho[h.k] && !puestoYa(pt, h.k));
+const guardados = (pt) => HACE.filter((h) => h.t < 2 && !h.fijo && pt.hecho[h.k] && !puestoYa(pt, h.k));
 function equipo(g, W, H, pt, sel, t) {
   const Z = window.ZMD,
     toca = [],

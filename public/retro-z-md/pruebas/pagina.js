@@ -7,6 +7,7 @@ import {
   MISION,
   SITIO,
   ZONA_N,
+  avanza,
   bio,
   bolsaDe,
   cosaH,
@@ -25,6 +26,7 @@ import { NOMBRE, PRENDA, equipo, manta, puestoYa } from './inventario.js';
 import { oye, suena } from './sonido.js';
 import { ABA, ARR, DER, IZQ, NO, T, TAM, cosaT } from './base.js';
 import { conTraje } from './personaje.js';
+import { pintaCara } from './tutorial.js';
 
 function fichaEd(m) {
   const pt = ptDe(m),
@@ -150,7 +152,7 @@ function pintaP(m, k) {
   const pt = ptDe(m),
     q = (s) => m.querySelector(s);
   if (k === 'cosas') {
-    const L = HACE.filter((h) => h.t < 2 && pt.hecho[h.k]),
+    const L = HACE.filter((h) => h.t < 2 && !h.fijo && pt.hecho[h.k]),
       bolsa = BOLSA[m._sel] && pt.hecho[m._sel],
       o = bolsa ? cosaH(m._sel) : L.find((h) => h.k === m._sel) || L.find((h) => h.k === pt.mano) || L[0],
       B = q('[data-pb="hacer"]');
@@ -202,15 +204,17 @@ function pintaP(m, k) {
       ya
         ? nodoHtml(
             ['p', '', 'font-size:16px;color:#cfd6a8'],
-            o.t === 0
-              ? pt.mano === o.k
-                ? 'Lo llevas en la mano'
-                : 'Colgado en la pared'
-              : o.t === 1
-                ? 'Te la pones y te la quitas en la tienda o con el rayo'
-                : BOLSA[o.k] === bolsaDe(pt)
-                  ? 'La llevas puesta'
-                  : 'Ya tienes una mejor',
+            o.fijo
+              ? 'Ábrelo con el botón del mapa'
+              : o.t === 0
+                ? pt.mano === o.k
+                  ? 'Lo llevas en la mano'
+                  : 'Colgado en la pared'
+                : o.t === 1
+                  ? 'Te la pones y te la quitas en la tienda o con el rayo'
+                  : BOLSA[o.k] === bolsaDe(pt)
+                    ? 'La llevas puesta'
+                    : 'Ya tienes una mejor',
           )
         : o.z
           ? nodoHtml(['p', '', 'font-size:16px;color:#cfd6a8'], `Pide materiales de ${ZONA_N[o.z]}`)
@@ -222,9 +226,9 @@ function pintaP(m, k) {
               }),
             ),
     );
-    const act = ya ? o.t === 0 : ok;
+    const act = ya ? o.t === 0 && !o.fijo : ok;
     B.textContent = ya
-      ? o.t === 0
+      ? o.t === 0 && !o.fijo
         ? pt.mano === o.k
           ? 'Dejar en la pared'
           : 'Llevar'
@@ -323,13 +327,19 @@ addEventListener(
       } else if (puedeH(pt, o)) {
         for (const [a, v] of Object.entries(o.pide)) pt.alm[a] -= v;
         pt.hecho[o.k] = 1;
-        if (o.t === 0) pt.mano = o.k;
+        if (o.t === 0 && !o.fijo) pt.mano = o.k;
         if (o.t === 1) pt.traje[o.k === 'chubasquero' ? 'lluvia' : o.k] = true;
         if (n) {
-          if (MISION[pt.mis]?.k === o.k) {
-            n.avisa(MISION[pt.mis].ya);
-            pt.mis++;
+          const mi = MISION[pt.mis];
+          avanza(pt);
+          if (mi?.k === o.k) n.avisa(mi.ya);
+          // lo del tutorial se celebra fuera, con el espiritu
+          if (o.k === 'zurron' || o.k === 'mapa') {
+            m.hidden = true;
+            n.verMis = false;
+            n.celebra = { k: o.k, t: performance.now() };
           }
+          n.guia.claro();
           suena(n, 'gana');
         }
       }
@@ -418,7 +428,7 @@ addEventListener(
         for (const [a, v] of Object.entries(k.pide)) pt.alm[a] -= v;
         pt.abiertos.push(k.id);
         if (n) {
-          if (MISION[pt.mis]?.k === k.id) pt.mis++;
+          avanza(pt);
           suena(n, 'gana');
           n.pinta2();
         }
@@ -434,6 +444,10 @@ function pulsa(b, z) {
   z.dataset.toca = 1;
   ultZ = z;
   oye(n);
+  if (b.dataset.hz === 'habla') return n.guia.toca();
+  if (b.dataset.hz === 'saleSi') return n.decide(true);
+  if (b.dataset.hz === 'saleNo') return n.decide(false);
+  if (n.preg && !['abre', 'cierra', 'otra', 'ver', 'dev'].includes(b.dataset.hz) && !b.dataset.sw) return;
   if (b.dataset.m) return n.juega(...b.dataset.m.split(',').map(Number));
   const h = b.dataset.hz;
   if (h === 'abremesa') {
@@ -441,6 +455,7 @@ function pulsa(b, z) {
   }
   if (h === 'accion') {
     if (n.uso || n.haz || n.corte) return;
+    if (n.casa && n.aqui()) return n.juega(...NO);
     if (n.casa) return abreP(z, 'cosas');
     const q = n.queHago();
     return q ? n.juega(...q) : n.avisa(n.aqui() ? 'No te cabe' : 'Aquí no hay nada que hacer');
@@ -469,6 +484,7 @@ function pulsa(b, z) {
     n.verMis = undefined;
     n.alm = null;
     n.celebra = null;
+    n.preg = null;
     abre(z, '');
     return n.va('claro');
   }
@@ -477,7 +493,7 @@ function pulsa(b, z) {
   if (h === 'dev') abre(z, 'dev');
   if (h === 'ver') {
     z._v = (z._v || 0) + 1;
-    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.2';
+    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.3';
     if (z._v >= 5) {
       const e = z.querySelector('[data-hz="dev"]');
       e.hidden = false;
@@ -496,7 +512,7 @@ function pulsa(b, z) {
     for (const k of ['madera', 'tela', 'piedra', 'cuerda']) n.pt.alm[k] = (n.pt.alm[k] || 0) + (k === 'cuerda' ? 2 : 6);
     return n.pinta2();
   }
-  if (h === 'moch' && !n.fin) return abreP(z, 'mochila');
+  if (h === 'moch' && !n.fin && !n.guia.manda) return abreP(z, 'mochila');
   if (h === 'casa') {
     z.querySelector('[data-pierde]').textContent = n.mad && !n.fin ? `Pierdes lo que llevas: ${n.mad} ${n.mad > 1 ? 'cosas' : 'cosa'}` : '';
     abre(z, 'casa');
@@ -629,6 +645,10 @@ addEventListener(
   true,
 );
 addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === 'Escape') && !e.target.closest?.('button')) {
+    const n = prin(ultZ || document.querySelector('[data-sg]'));
+    if (n?.preg) return n.decide(e.key === 'Enter');
+  }
   const m = { ArrowUp: ARR, ArrowDown: ABA, ArrowLeft: IZQ, ArrowRight: DER, ' ': NO }[e.key],
     z = ultZ || document.querySelector('[data-sg]');
   if (m && z) {
@@ -690,6 +710,7 @@ function bucle(t) {
   antes = t;
   ajusta();
   for (const c of document.querySelectorAll('canvas[data-nivel]')) {
+    de(c).guia.vive(dt, de(c).tapado());
     de(c).dibuja(t, dt);
     ambiente(de(c));
   }
@@ -760,6 +781,7 @@ function bucle(t) {
     c.width = c.height = 18;
     c.getContext('2d').drawImage(Z.zombi('base', +c.dataset.cabeza), 0, 0);
   });
+  document.querySelectorAll('canvas[data-cara]').forEach((c) => window.ZMD && c.offsetParent && pintaCara(c, t));
   document.querySelectorAll('canvas[data-pieza]').forEach((c) => {
     if (c.width) {
       const g = c.getContext('2d'),
