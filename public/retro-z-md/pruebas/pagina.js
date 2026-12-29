@@ -27,6 +27,7 @@ import { oye, suena } from './sonido.js';
 import { ABA, ARR, DER, IZQ, NO, T, TAM, cosaT } from './base.js';
 import { conTraje } from './personaje.js';
 import { pintaCara } from './tutorial.js';
+import { abierta, abrePortada, pintaPortada } from './inicio.js';
 
 function fichaEd(m) {
   const pt = ptDe(m),
@@ -469,7 +470,10 @@ function pulsa(b, z) {
   )
     return;
   if (n.preg && !['abre', 'cierra', 'otra', 'ver', 'dev'].includes(b.dataset.hz) && !b.dataset.sw) return;
-  if (b.dataset.m) return n.juega(...b.dataset.m.split(',').map(Number));
+  if (b.dataset.m) {
+    n.corre = null;
+    return n.juega(...b.dataset.m.split(',').map(Number));
+  }
   const h = b.dataset.hz;
   if (h === 'abremesa') {
     return n.pt.hecho.mesa ? abreP(z, 'mesa') : n.avisa('Primero, la mesa');
@@ -504,6 +508,10 @@ function pulsa(b, z) {
     }, 3000);
     return;
   }
+  if (h === 'cine') {
+    abre(z, '');
+    return abrePortada(n, 'cine');
+  }
   if (h === 'otra') {
     b._ya = 0;
     n.pt = nueva();
@@ -513,14 +521,15 @@ function pulsa(b, z) {
     n.celebra = null;
     n.preg = null;
     abre(z, '');
-    return n.va('claro');
+    n.va('claro');
+    return abrePortada(n, 'nueva');
   }
   if (h === 'abre') abre(z, 'op');
   if (h === 'cierra') abre(z, '');
   if (h === 'dev') abre(z, 'dev');
   if (h === 'ver') {
     z._v = (z._v || 0) + 1;
-    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.4';
+    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.5';
     if (z._v >= 5) {
       const e = z.querySelector('[data-hz="dev"]');
       e.hidden = false;
@@ -625,6 +634,7 @@ const senala = (c, x, y, h) => {
     n = de(c),
     t = performance.now();
   if (!z) return;
+  if (!h) n.guia.tocado();
   if (n.sel?.z === z && h) {
     if (t - n.sel.t > 400) n.sel.t = t - 400;
   } else n.sel = { z, t };
@@ -646,10 +656,20 @@ addEventListener(
   },
   true,
 );
+/* un toque en el claro: vas corriendo a lo que hayas tocado */
+function toque(z, x, y) {
+  const n = prin(z),
+    c = n?.cv,
+    r = c?.getBoundingClientRect();
+  if (!n?.cam) return;
+  const k = r.width / +c.dataset.w;
+  n.vete((x - r.left) / k + n.cam[0], (y - r.top) / k + n.cam[1]);
+}
 for (const f of ['pointerup', 'pointercancel', 'blur'])
   addEventListener(
     f,
     (e) => {
+      if (f === 'blur' && e.target !== window) return; // un boton que pierde el foco no corta el toque
       clearTimeout(rep);
       if (f === 'pointerup' && ultZ) oye(prin(ultZ)); // el movil solo deja encender el audio al levantar el dedo
       if (des && f === 'pointerup') {
@@ -657,8 +677,10 @@ for (const f of ['pointerup', 'pointercancel', 'blur'])
           dy = e.clientY - des[1];
         if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) {
           des[2].dataset.toca = 1;
-          prin(des[2])?.juega(...(Math.abs(dx) > Math.abs(dy) ? [0, Math.sign(dx)] : [Math.sign(dy), 0]));
-        }
+          const n = prin(des[2]);
+          if (n) n.corre = null;
+          n?.juega(...(Math.abs(dx) > Math.abs(dy) ? [0, Math.sign(dx)] : [Math.sign(dy), 0]));
+        } else toque(des[2], ...des);
       }
       des = null;
     },
@@ -674,6 +696,7 @@ addEventListener(
   true,
 );
 addEventListener('keydown', (e) => {
+  if (abierta()) return;
   if ((e.key === 'Enter' || e.key === 'Escape') && !e.target.closest?.('button')) {
     const n = prin(ultZ || document.querySelector('[data-sg]'));
     if (n?.preg) return n.decide(e.key === 'Enter');
@@ -690,6 +713,7 @@ addEventListener('keydown', (e) => {
     z.dataset.toca = 1;
     ultZ = z;
     oye(prin(z));
+    if (prin(z)) prin(z).corre = null;
     prin(z)?.juega(...m);
     z._rep = 0;
   }
@@ -743,11 +767,12 @@ function bucle(t) {
   const dt = Math.min(50, t - antes);
   if (dt < 14) return;
   antes = t;
+  pintaPortada(t);
   ajusta();
   for (const c of document.querySelectorAll('canvas[data-nivel]')) {
-    de(c).guia.vive(dt, de(c).tapado());
+    de(c).guia.vive(dt, abierta() || de(c).tapado());
     de(c).dibuja(t, dt);
-    ambiente(de(c));
+    if (!abierta()) ambiente(de(c));
   }
   document.querySelectorAll('canvas[data-mapaui]').forEach((c) => {
     if (!c.offsetParent) return;
@@ -831,6 +856,11 @@ function bucle(t) {
       if (q) g.drawImage(cosaT(q, t), 0, 0);
     }
   });
+}
+{
+  const n = de(document.querySelector('canvas[data-nivel]')),
+    pt = n.pt;
+  abrePortada(n, pt.guia || pt.sal || Object.keys(pt.hecho).length ? 'guardada' : 'nueva');
 }
 requestAnimationFrame(bucle);
 

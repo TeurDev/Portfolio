@@ -1,5 +1,5 @@
 // El tutorial: el espiritu, lo que dice en cada mapa y el brillo de lo que hay que coger.
-import { MISION, faltan } from './partida.js';
+import { MISION, faltan, nueva } from './partida.js';
 import { PI, S, T, eli, lienzo, mez, rs, tope } from './base.js';
 import { CAT, PILA, RECO } from './materiales.js';
 import { nodoHtml } from './paneles.js';
@@ -38,9 +38,32 @@ function espiritu(pose, t) {
   }
   return hoja;
 }
-function pintaEspiritu(g, x, y, t) {
+/* v: 1 entero, 0 solo la bolita de luz */
+function pintaEspiritu(g, x, y, t, v = 1) {
   const X = R(x),
     Y = R(y + S(t / 520) * 2.5);
+  if (v < 1) {
+    const a = 1 - v,
+      r = 4 + S(t / 160) * 0.7,
+      f = g.createRadialGradient(X, Y, 0, X, Y, 40);
+    f.addColorStop(0, `rgba(170,220,240,${0.34 * a})`);
+    f.addColorStop(1, 'rgba(170,220,240,0)');
+    g.fillStyle = f;
+    g.fillRect(X - 40, Y - 40, 80, 80);
+    g.globalAlpha = a;
+    eli(g, '#8ebcd4', X, Y, r + 2, r + 2);
+    eli(g, '#ecfafc', X, Y, r, r);
+    for (let i = 0; i < 6; i++) {
+      const u = (t / 1900 + i / 6) % 1;
+      g.globalAlpha = (1 - u) * a;
+      rs(g, i % 2 ? '#8ebcd4' : '#ecfafc', [[R(X + S(i * 2.4 + t / 700) * (5 + u * 8)), R(Y - u * 20), 1, 1]]);
+    }
+    g.globalAlpha = 0.9 * v;
+    const q = 0.35 + v * 0.65;
+    if (v > 0) g.drawImage(espiritu('base', t), 0, 0, 18, 22, R(X - 9 * q), R(Y + 1 - 11 * q), R(18 * q), R(22 * q));
+    g.globalAlpha = 1;
+    return;
+  }
   g.globalAlpha = 0.13;
   eli(g, '#badeea', X, Y + 2, 17, 15);
   eli(g, '#badeea', X, Y + 2, 12, 11);
@@ -94,10 +117,25 @@ const PILLADO = [
   'Llevo la cuenta, pero no te la digo.',
 ];
 const MINA = 'La encontraste. Con el pie, pero la encontraste.';
-const SALUDO = 'Tranquilo, ya no muerdo. Dormí aquí antes que tú.';
+const SALUDO = [
+  ['Tranquilo, ya no muerdo. Dormí aquí antes que tú.', [6, 6], 'reloj'],
+  ['Cuando acabe de hablar, pulsa el reloj y sigo. Sin prisa: tengo toda la muerte.', [6, 6], 'reloj'],
+  ['Menudo golpe te has dado con el coche. Te vi correr desde los árboles.', [6, 6]],
+  ['Esto es el claro. Aquí ellos no entran. De momento.', [6, 6]],
+];
+/* lo que se explica una sola vez, con o sin tutorial */
+const APARTE = {
+  desp: [
+    ['Para abrir Las Espinas tienes que despistar a uno: que te vea y luego te pierda.', null],
+    ['Ponte detrás de un árbol o entra en un arbusto cuando no mire. Se cansará de buscarte.', null],
+  ],
+  hacha: [['El hacha, en la mano. Junto a un tronco caído, pulsa el rayo y lo corta.', null]],
+  cristal: [['Esa ventana se rompe, pero suena mucho. Y los cristales, al pisarlos, también.', null]],
+};
 /* Botones que senala la flecha */
 const BOT = {
   reloj: '.esperar',
+  mano: '.esperar',
   rueda: '.rueda .arr',
   rayo: '[data-hz="accion"]',
   moch: '[data-hz="moch"]',
@@ -114,141 +152,168 @@ const salida = (n) => {
     if (j >= 0) return [i, j];
   }
 };
-/* Cada paso: di, lo que dice al empezar ([texto, casilla del espiritu, boton]); a, adonde senala la flecha;
+/* Cada paso: di, lo que dice al empezar ([texto, casilla del espiritu, boton, adonde va la camara, zancadas de muestra]); a, adonde senala la flecha;
    b, el boton que toca; ok, cuando esta hecho. No obliga a nada: si te adelantas, se salta */
 const falto = (n) => faltan(n.pt, n.lista).length > 0;
+/* donde esta el zombi que ensena, y al lado, el espiritu */
+const elZ = (n) => n.zs.at(-1) && [n.zs.at(-1).i, n.zs.at(-1).j];
+const junto = (n) => n.zs.at(-1) && [n.zs.at(-1).i - 1.4, n.zs.at(-1).j + (n.zs.at(-1).j > 6 ? -1.6 : 1.6)];
 const PASOS = {
   1: [
     {
       di: [
-        ['Ese no te ve: lo tapa la pared. Mira el ojo de arriba, cerrado.', [1, 3], 'ojo'],
-        ['Sígueme. Bajamos por este lado.', [3, 3]],
+        ['¿Ves a ese de ahí? Antes era como tú. Si te ve, viene a por ti.', [4.6, 8], null, elZ],
+        ['Pero ahora no puede verte: hay un muro en medio.', [4.6, 8], null, () => [6, 6]],
+        ['El ojo de arriba te avisa. Cerrado: nadie te ha visto.', [1, 3], 'ojo'],
+        ['Bajemos por este lado. Sígueme.', [3, 3]],
       ],
       a: () => [4, 2],
       ok: (n) => n.yo.i >= 4 || tiene(n, 'piedra'),
     },
-    { di: [['Esa pila esconde una piedra. Ponte encima.', [6, 3]]], a: () => [7, 4], ok: (n) => en(n, 7, 4) || tiene(n, 'piedra') },
+    { di: [['Bajo esos escombros hay una piedra. Ponte encima.', [6, 3]]], a: () => [7, 4], ok: (n) => en(n, 7, 4) || tiene(n, 'piedra') },
     {
-      di: [['Con el rayo rebuscas. Hace ruido, así que después corre.', [6, 3], 'rayo']],
+      di: [['Hay que rebuscar, y eso hace ruido. Pulsa la mano y prepárate para irte.', [6, 3], 'mano']],
       a: () => [7, 4],
-      b: (n) => en(n, 7, 4) && 'rayo',
+      b: (n) => en(n, 7, 4) && 'mano',
       ok: (n) => tiene(n, 'piedra'),
     },
     {
       di: [
-        ['¿Ves el círculo? Todo el que esté dentro te oye. Ojo amarillo: te busca.', [6, 3], 'ojo'],
-        ['No le esperes. A las luciérnagas.', [9, 3]],
+        ['Ese círculo es el ruido. Todo el que esté dentro te ha oído.', [6, 3]],
+        ['Mira: sale a buscarte. El ojo está amarillo, pero aún no te ha visto.', junto, null, elZ],
+        ['No estemos aquí cuando llegue. Las luciérnagas marcan la salida.', [9, 3]],
       ],
       a: salida,
     },
   ],
   2: [
     {
-      di: [['Coge esa madera. Lo que está suelto no hace ruido.', [0.4, 6]]],
+      di: [['Aquí no hay muros, solo arbustos. Primero coge esa madera.', [0.4, 6]]],
       a: () => [1, 5],
       ok: (n) => tiene(n, 'madera') > 0,
     },
     {
       di: [
-        ['¿Ves a ese? Va y viene siempre por la misma línea.', [5.4, 2]],
-        ['Vete a ese arbusto sin que te vea.', [2, 9]],
+        ['Lo que está suelto no hace ruido. Ahora, cuidado con ese.', junto, null, elZ],
+        ['Va y viene siempre por la misma línea, a zancadas.', junto, null, elZ, 2],
+        ['Tócalo y verás hasta dónde ve.', junto, null, elZ],
+      ],
+      mira: elZ,
+      ok: (n) => n.guia.toco || n.guia.anduvo,
+    },
+    {
+      di: (n) => [
+        ...(n.guia.toco ? [['Lo rojo es lo que ve. Si no lo pisas, no existes.', junto, null, elZ]] : []),
+        ['Los arbustos te esconden aunque pase al lado. Métete en ese.', [2, 9]],
       ],
       a: () => [3, 8],
       espera: 1,
       ok: (n) => en(n, 3, 8) || n.yo.i >= 5,
     },
+    { di: [], a: () => [5, 8], espera: 1, ok: (n) => en(n, 5, 8) || n.yo.i >= 6 },
     {
-      di: [['Dentro no te ven, salvo que te pisen. Baja al siguiente.', [4, 9.4]]],
-      a: () => [5, 8],
-      espera: 1,
-      ok: (n) => en(n, 5, 8) || n.yo.i >= 6,
-    },
-    {
-      di: [['Ahora hay que cruzar su línea, cuando se aleje.', [4, 9.4]]],
+      di: [['Aquí dentro no te ve. El reloj sirve para esperar sin moverte.', [4, 9.4], 'reloj']],
       a: () => [9, 8],
       espera: 1,
       ok: (n) => n.yo.i >= 8,
     },
     { di: [['Ni se ha enterado. Ahí tienes la otra madera.', [10, 9.6]]], a: () => [11, 8], ok: (n) => tiene(n, 'madera') > 1 },
-    { di: [['Con esto ya tienes mesa. Vámonos.', null]], a: salida },
+    { di: [['Con esto ya hay mesa. Volvamos antes de que se dé cuenta.', null]], a: salida },
   ],
   3: [
     {
-      di: [['Coge esa madera, que siempre viene bien.', [2, 4.4]]],
+      di: [
+        ['Esto era bosque hasta que lo talaron. Hay pocos sitios donde esconderse.', [2, 4.4]],
+        ['Aquel está lejos. Mientras no te acerques, no te verá.', junto, null, elZ],
+        ['Coge esa madera, que siempre viene bien.', [2, 4.4]],
+      ],
       a: () => [3, 3],
       ok: (n) => n.lista.length > 0 || n.tirado.size > 0,
     },
-    { di: [['Y ahora esa tela.', [4.4, 4.6]]], a: () => [5, 3], ok: (n) => en(n, 5, 3) || tiene(n, 'tela') },
+    { di: [['Y ahí está la primera tela.', [4.4, 4.6]]], a: () => [5, 3], ok: (n) => en(n, 5, 3) || tiene(n, 'tela') },
     {
       di: [
-        ['Ay, se me olvidó. Solo tienes un hueco.', [4.4, 4.6]],
-        ['Aquí ves lo que llevas. Suelta la madera: se queda en el suelo.', [4.4, 4.6], 'moch'],
+        ['Ay, se me olvidó. Llevas madera, y solo tienes un hueco.', [4.4, 4.6]],
+        ['Abre la mochila y suelta la madera. No se pierde: se queda en el suelo.', [4.4, 4.6], 'moch'],
       ],
       b: () => 'moch',
       panel: (n) => ['mochila', n.cabe('tela') ? 'cierra' : 'sueltat'],
       ok: (n) => tiene(n, 'tela') || n.cabe('tela'),
     },
     {
-      di: [['Eso es. Ahora coge la tela.', [4.4, 4.6]]],
+      di: [['Eso es. Ahora sí, coge la tela.', [4.4, 4.6]]],
       a: () => [5, 3],
-      b: (n) => en(n, 5, 3) && 'rayo',
+      b: (n) => en(n, 5, 3) && 'mano',
       panel: () => ['mochila', 'cierra'],
       ok: (n) => tiene(n, 'tela'),
     },
     {
-      di: [['Falta otra tela. Está abajo. Aquel no te ve si no te acercas.', [7, 2]]],
+      di: [['Falta otra, más abajo. Te llevo.', [7, 2]]],
       a: (n) => n.guia.cual('tela'),
       ok: (n) => !falto(n),
     },
-    { di: [['Dos telas: zurrón. A la salida.', null]], a: salida },
+    { di: [['Dos telas: ya hay zurrón. A la salida.', null]], a: salida },
   ],
   4: [
     {
-      di: [['Las que quedan tienen antena. Mira por dónde te llevo.', [3.4, 2.4]]],
+      di: [
+        ['Alguien llenó esto de minas. Las que quedan asoman una antena: mira el suelo.', [3.4, 2.4]],
+        ['Pisa por donde te marco y no te pasará nada.', [3.4, 2.4]],
+      ],
       a: () => [5, 4],
       ok: (n) => tiene(n, 'madera'),
     },
     {
-      di: [['Ahora la tela. Ojo, que ese de abajo te va a ver.', [6.4, 5]]],
+      di: (n) =>
+        n.zs.length
+          ? [['Para coger esa tela te va a ver ese. Tranquilo, es parte del plan.', junto, null, elZ]]
+          : [['Ahora, esa tela.', [6.4, 5]]],
       a: () => [8, 6],
       ok: (n) => tiene(n, 'tela'),
     },
     {
-      di: [['Quieto. Tiene una mina justo en medio.', [7, 5], 'reloj']],
+      di: [['Quieto. Entre vosotros hay una mina. Espera con el reloj.', [7, 5], 'reloj']],
       b: () => 'reloj',
       ok: (n) => !n.zs.some((z) => z.i === 8 && z.j > 8 && z.e === 'ataca') || n.yo.i !== 8,
     },
-    { di: [['Queda una tela, abajo a la izquierda.', [10, 2.4]]], a: (n) => n.guia.cual(), ok: (n) => !falto(n) },
-    { di: [['Lo tienes. A la salida, y sin bailar.', null]], a: salida },
+    { di: [['Queda una tela, abajo a la izquierda.', [10, 2.4], null, () => [11, 1]]], a: (n) => n.guia.cual(), ok: (n) => !falto(n) },
+    { di: [['Ya está todo. A la salida, y sin bailar.', null]], a: salida },
   ],
 };
 /* En el claro mandan la mision y lo que ya tengas. Los textos con id salen una sola vez */
 const LISTO = {
-  hoguera: ['Ya está todo. El martillo es para construir: dentro ves lo que cuesta cada cosa.', 'moch'],
-  mesa: ['Con eso hay mesa. Coge el martillo.', 'moch'],
-  zurron: ['Ve a la mesa y hazte el zurrón.'],
-  mapa: ['A la mesa. El mapa no se dibuja solo.'],
+  hoguera: ['Ya lo tenemos todo. Para construir está el martillo: ábrelo y elige la hoguera.', 'moch'],
+  mesa: ['Ya puedes montar la mesa. Abre el martillo y elígela.', 'moch'],
+  zurron: ['Toca la mesa y hazte el zurrón.'],
+  mapa: ['Toca la mesa y dibuja el mapa.'],
 };
 const FALTA = {
-  hoguera: [['Falta una piedra. Yo sé dónde hay. Se sale por ahí.', null]],
+  hoguera: [
+    ['Nos falta una piedra, y aquí ya no quedan.', null],
+    ['Fuera, en el bosque, hay de sobra. También están ellos, pero voy contigo.', null],
+    ['Se sale por el camino de abajo.', null],
+  ],
   mesa: [
-    ['Cada cosa que construyas te da algo. Acércate y tócala.', null],
-    ['Ahora hace falta una mesa. Son 2 maderas.', null],
+    ['Todo lo que construyas sirve para algo. Toca el fuego y verás tu diario.', null],
+    ['Con las manos vacías no llegarás lejos. Necesitas una mesa donde fabricar cosas.', null],
+    ['Son 2 maderas. Conozco un sitio, pero hay uno dando vueltas.', null],
   ],
   zurron: [
-    ['En la mesa se fabrica todo. Tócala cuando quieras.', null],
-    ['Con 2 telas te haces un zurrón. Cabe el doble.', null],
+    ['Aquí se fabrica todo: herramientas, ropa y bolsas. Tócala y vas tú solo hasta ella.', null],
+    ['En los bolsillos solo te cabe una cosa distinta. Así vas a hacer muchos viajes.', null],
+    ['Con 2 telas te haces un zurrón. Sé dónde queda algo de ropa vieja.', null],
   ],
   mapa: [
     ['Ahora llevas dos cosas distintas. Yo solo llevo penas.', null],
-    ['Te falta un mapa: 2 telas y 1 madera.', null],
+    ['Hasta ahora vas adonde te llevo yo. Con un mapa, eliges tú.', null],
+    ['Hacen falta 2 telas y 1 madera. Te aviso: donde vamos, el suelo explota.', null],
   ],
 };
 /* La ayuda de Ajustes: todo seguido, sobre los botones de verdad. claro: que botones se ven */
 const AYUDA = [
-  ['reloj', 'El reloj me hace seguir cuando hablo. Si no hablo, esperas un turno sin moverte.', 1],
+  ['reloj', 'El reloj espera un turno sin moverte. Si hay algo que coger, se vuelve una mano.', 1],
   ['rueda', 'Con las flechas andas. Cada paso es un turno: ellos también se mueven.', 1],
-  ['rayo', 'El rayo hace lo que toque: coger, rebuscar, cortar. Si puede, se enciende.', 0],
+  ['rayo', 'El rayo usa lo que llevas en la mano, como el hacha. También coge cosas.', 0],
   ['mision', 'Tu misión: qué buscas y cuánto te falta.', 1],
   ['moch', 'En el claro, el martillo es para construir. Dentro ves lo que cuesta cada cosa.', 1],
   ['moch', 'Fuera, ese botón es tu mochila: ves lo que llevas y lo sueltas.', 0],
@@ -316,6 +381,11 @@ class Guia {
     this.cayo = null;
     this.velo = 0;
     this.ruido = null;
+    this.mirar = null;
+    this.toco = this.anduvo = this.despierto = 0;
+    this.bola = this.n.pt.salta ? 1 : 0;
+    this.forma = this.bola ? 0 : 1;
+    this.adios = 0;
     this.callate?.();
   }
   get mapa() {
@@ -323,7 +393,117 @@ class Guia {
   }
   get activo() {
     const { pt, casa } = this.n;
-    return this.mapa > 0 || (casa && (!pt.hecho.mapa || !!pt.guia));
+    return this.mapa > 0 || !!this.despierto || (casa && !pt.salta && (!pt.hecho.mapa || !!pt.guia));
+  }
+  /* si te saltaste el tutorial, espera en el claro hecho una bolita hasta que tengas mapa */
+  get enBola() {
+    const { pt, casa } = this.n;
+    return casa && !!pt.salta && !pt.hecho.mapa;
+  }
+  nido() {
+    const [i, j] = this.n.sede('hoguera');
+    return [(j + 1.5) * T, (i + 1.5) * T - (this.n.pt.hecho.hoguera ? 30 : 4)];
+  }
+  /* la pregunta del principio */
+  duda() {
+    const n = this.n;
+    n.preg = {
+      t: '¿Te enseño a sobrevivir?',
+      s: 'Son unos minutos y te acompaño yo.',
+      si: 'Enséñame',
+      no: 'Ya me apaño',
+      hace: (si) => {
+        n.pt.duda = 1;
+        if (si) return this.sigue();
+        n.pt.salta = 1;
+        this.bola = 1;
+        this.pista = performance.now() + 9000;
+        this.aparte([['Como quieras. Me quedo aquí, donde irá tu hoguera. Si te lías, toca la luz.', null]]);
+        this.sigue();
+      },
+    };
+    n.pinta2();
+  }
+  /* habla aunque no haya tutorial, y al acabar se va */
+  aparte(L) {
+    this.despierto = 1;
+    this.di([
+      ...L,
+      () => {
+        if (this.cola.length) return; // viene otra detras
+        this.despierto = 0;
+        if (this.enBola) this.bola = 1;
+      },
+    ]);
+  }
+  cuenta(id) {
+    const o = (this.n.pt.oido ??= {});
+    if (o[id]) return;
+    o[id] = 1;
+    this.aparte(APARTE[id]);
+  }
+  /* tocar la bolita. x, y: donde */
+  despierta(x, y) {
+    if (!this.enBola || this.activo || !this.pos || Math.hypot(x - this.pos[0], y - this.pos[1]) > 20) return false;
+    const { pt } = this.n,
+      algo = pt.sal || Object.keys(pt.hecho).length || Object.values(pt.alm).some((v) => v) || this.n.trae.length;
+    this.despierto = 1;
+    this.bola = this.pista = 0;
+    this.di([['¿Ya te has cansado de ir a ciegas?', null], () => (algo ? this.borra() : this.deCero())]);
+    return true;
+  }
+  borra() {
+    const n = this.n;
+    n.preg = {
+      t: '¿Empezar el tutorial?',
+      s: 'Te enseño los misterios de este bosque, pero desde cero. Se borra tu partida: lo pierdes todo.',
+      si: 'Sí, de cero',
+      no: 'Mejor no',
+      ojo: 1,
+      hace: (si) => {
+        if (si) this.di([['Buena elección. Olvida lo que sabías y despídete de tus cosas.', null], () => this.deCero()]);
+        else this.aparte([['Tú verás. Aquí sigo, que prisa no tengo.', null]]);
+      },
+    };
+    n.pinta2();
+  }
+  deCero() {
+    const n = this.n;
+    n.pt = nueva();
+    n.pt.guia = n.pt.duda = 1;
+    n.vista = undefined;
+    n.verMis = false;
+    n.alm = n.celebra = null;
+    n.va('claro');
+  }
+  /* adonde mira la camara: lo que ensena la frase de ahora o lo que hay que tocar */
+  foco() {
+    if (this.enBola && this.despierto) return [3, 4];
+    const f = this.linea ? this.linea.f : this.cola.length ? this.ult : this.mirar;
+    return (typeof f === 'function' ? f(this.n) : f) || null;
+  }
+  tocado() {
+    if (this.mapa !== 2 || this.toco || this.paso !== 1) return;
+    this.toco = 1;
+    this.cola = [];
+    this.linea = null;
+    this.sigue();
+  }
+  sigueViendo() {
+    return this.mapa === 2 && this.toco && this.paso === 2 && !!(this.linea?.f || (!this.linea && this.cola.length));
+  }
+  /* una zancada de muestra, sin que pase el turno */
+  zancada() {
+    const n = this.n,
+      z = n.zs[0];
+    if (!z || z.e !== 'vaga') return;
+    n.zs.forEach((o) => (o.a = { i: o.i, j: o.j }));
+    n.a = { ...n.yo };
+    let r = n.ronda(z);
+    for (let k = 0; k < 6 && r.j === z.j; k++) r = n.ronda(r);
+    [z.j, z.d, z.q] = [r.j, r.d, r.q];
+    n.an = { t0: performance.now() };
+    suena(n, 'paso');
   }
   entra() {
     const n = this.n,
@@ -332,8 +512,13 @@ class Guia {
     this.nueva();
     this.aparece = 0;
     pt.oido ??= {};
-    if (!this.activo) return;
+    if (!n.casa && !this.mapa) {
+      if (MISION[pt.mis]?.k === '1.2') this.cuenta('desp');
+      if (pt.hecho.hacha) this.cuenta('hacha');
+    }
+    if (!this.activo || this.despierto) return;
     if (n.casa) {
+      if (pt.guia && !pt.duda) return this.di([() => this.duda()]);
       if (!pt.guia && !pt.hecho.mapa) {
         this.aparece = 1;
         this.aguarda = 0;
@@ -395,12 +580,20 @@ class Guia {
     const n = this.n;
     this.quieto = performance.now();
     this.ocio = 0;
-    if (!this.activo || this.aparece || this.cuento) return;
+    this.mirar = null;
+    if (this.paso === 1) this.anduvo = 1;
+    const y = n.yo;
+    if (!n.casa && !this.mapa && n.m.some((f, i) => Math.abs(i - y.i) < 4 && f.some((c, j) => c === 'V' && Math.abs(j - y.j) < 4)))
+      this.cuenta('cristal');
+    if (!this.activo || this.aparece || this.cuento || this.despierto) return;
     if (!n.casa) {
       if (ev === 'nocabe' && this.mapa !== 3) this.otra('no', [['No te cabe. Yo ya no tengo bolsillos, no mires.', null]]);
-      if (ev === 'explota') this.otra('suya', [['Ellos tampoco miran.', null]]);
+      if (ev === 'explota') this.otra('suya', [['Ellos tampoco miran el suelo.', null]]);
       if (this.mapa !== 4 && n.zs.some((z) => z.e === 'ataca'))
-        this.una('casa', [['Ojo rojo: te ha visto. Corre. La casa te saca de aquí, pero pierdes lo que llevas.', null, 'casa']]);
+        this.una('casa', [
+          ['Ojo rojo: te ha visto. Corre, o ponte detrás de algo para que te pierda.', null],
+          ['Si se complica, la casa te saca de aquí. Pero pierdes lo que llevas.', null, 'casa'],
+        ]);
       if (this.mapa === 1 && ev === 'coge' && tiene(n, 'piedra'))
         this.ruido = { i: n.yo.i, j: n.yo.j, r: CAT[PILA.Σ].ruido, t: this.quieto };
     }
@@ -416,7 +609,7 @@ class Guia {
     this.fin = null;
     this.boton = '';
     this.panel = null;
-    if (this.activo && !this.aparece && !this.cuento) n.casa ? this.enClaro() : this.fuera();
+    if (this.activo && !this.aparece && !this.cuento && !this.despierto) n.casa ? this.enClaro() : this.fuera();
     const [y, f] = [n.yo, this.fin];
     this.ruta = f ? this.camino([y.i, y.j], f) : [];
     const o = n.pt.hecho.mapa ? null : (f && this.suelto().find((q) => q[0] === f[0] && q[1] === f[1])) || (n.casa ? null : this.cual());
@@ -431,21 +624,29 @@ class Guia {
     if (k !== this.paso) {
       const vuelve = this.paso < 0 && this.caidas > 0;
       this.paso = k;
-      this.di(vuelve ? p.di.slice(-1) : p.di);
+      this.anduvo = 0;
+      const L = typeof p.di === 'function' ? p.di(n) : p.di;
+      this.di(vuelve ? L.slice(-1) : L);
+      this.mirar = (!vuelve && p.mira) || null;
     }
     this.fin = p.a?.(n) || null;
     this.boton = p.b?.(n) || '';
     this.panel = p.panel?.(n) || null;
-    if (this.mapa === 2 && this.fin && n.m[this.fin[0]][this.fin[1]] === 'w' && en(n, ...this.fin)) this.boton = 'rayo';
-    if (this.mapa === 3 && this.fin && en(n, ...this.fin) && n.aqui() && n.cabe(n.aqui().k)) this.boton = 'rayo';
-    if (this.mapa === 4 && this.fin && en(n, ...this.fin) && n.aqui()) this.boton = 'rayo';
+    if (this.mapa === 2 && this.fin && n.m[this.fin[0]][this.fin[1]] === 'w' && en(n, ...this.fin)) this.boton = 'mano';
+    if (this.mapa === 2 && this.boton === 'mano' && en(n, 1, 5))
+      this.una('mano2', [['Mira el botón del centro: ahora es una mano. Púlsalo.', [0.4, 6.4], 'mano']]);
+    if (this.mapa === 3 && this.fin && en(n, ...this.fin) && n.aqui() && n.cabe(n.aqui().k)) this.boton = 'mano';
+    if (this.mapa === 4 && this.fin && en(n, ...this.fin) && n.aqui()) this.boton = 'mano';
     if (!p.espera) return;
     if (this.libre(this.fin)) {
-      if (this.esperando) this.otra('ya' + k, [['Se aleja. ¡Ahora!', null]]);
+      if (this.esperando) this.otra('ya' + k, [['Ya se aleja. ¡Ahora!', null]]);
       this.esperando = 0;
     } else {
       this.esperando = 1;
-      this.una('espera', [['Ahí viene. Quieto: el reloj, cuando no hablo, espera un turno.', null, 'reloj']]);
+      const z = n.zs[0];
+      if (this.paso === 4 && Math.abs(z.j - n.yo.j) < 3)
+        this.otra('pegado', [['Pegado a ti, y nada. Ahora se da la vuelta.', null, null, elZ]]);
+      if (this.paso < 4) this.una('espera', [['Espera a que pase. El reloj te deja quieto un turno.', null, 'reloj']]);
       this.boton = 'reloj';
     }
   }
@@ -454,12 +655,10 @@ class Guia {
     const n = this.n,
       z = n.zs[0];
     if (!z || z.e !== 'vaga') return true;
-    const c = { i: z.i, j: z.j };
-    let d = z.d[1];
+    let c = { ...z };
     for (const [i, j] of this.camino([n.yo.i, n.yo.j], f)) {
       if (n.ve(c, { i, j }) || (c.i === i && c.j === j)) return false;
-      if (n.tapa(c.i, c.j + d)) d = -d;
-      c.j += d;
+      c = n.ronda(c, { i, j });
       if (c.i === i && c.j === j) return false;
     }
     return true;
@@ -503,9 +702,9 @@ class Guia {
       m = MISION[pt.mis];
     if (pt.hecho.mapa) {
       this.una('fin', [
-        ['Ya eliges tú adónde ir.', null],
-        ['Toca el mapa: verás las zonas y podrás salir a explorarlas.', null, 'mapa'],
-        ['Yo me quedo cuidando el fuego. No es que tenga prisa.', null],
+        ['Se acabó ir de mi mano: ya eliges tú adónde ir.', null],
+        ['Toca el mapa y verás las zonas. Cada una tiene sus materiales y sus peligros.', null, 'mapa'],
+        ['Mi trabajo acaba aquí. Si dudas con algún botón, en Ajustes está la ayuda.', null],
       ]);
       if (!o.vermapa) this.boton = 'mapa';
       return;
@@ -516,21 +715,24 @@ class Guia {
     if (pt.reciente) this.di([['Qué gustito. Me lo imagino, porque no siento nada.', [3, 6.2]]]);
     pt.reciente = 0;
     if (L.length && F.length) {
-      this.una('mision', [['Aquí tienes tu misión: qué buscas y cuánto te falta.', [6, 6], 'mision']]);
+      if (L.length === 3) this.una('bien', [['Bien. Lo primero: la noche es larga, y sin fuego no la cuentas. Yo no la conté.', [6, 6]]]);
+      this.una('mision', [['Arriba tienes tu misión: lo que hace falta y lo que ya tienes.', [6, 6], 'mision']]);
       if (L.length === 3 && !o.vermision) {
         this.boton = 'mision';
         return;
       }
       const c = this.cual('madera') || this.cual();
       this.una('frio', [
-        [c[2] === 'madera' ? 'Vas a pasar frío. Con las flechas andas: ve a por esa madera.' : 'Ve a por esa piedra.', [6, 2.6], 'rueda'],
+        ['Para el fuego hacen falta 2 maderas y 2 piedras. Algo queda por el suelo.', [6, 2.6]],
+        [`Con las flechas andas. Ve a por esa ${c[2]}.`, [6, 2.6], 'rueda'],
       ]);
       this.fin = [c[0], c[1]];
       if (n.aqui()) {
         this.fin = [n.yo.i, n.yo.j];
-        this.boton = 'rayo';
-        this.una('rayo', [['Con el rayo la coges. Si se enciende, es que hay algo que hacer.', null, 'rayo']]);
-      } else if (L.length < 3) this.una('almacen', [['Todo se guarda solo, ahí, en el almacén. Coge también lo demás.', [4.6, 7.6]]]);
+        this.boton = 'mano';
+        this.una('rayo', [['El botón del centro se ha vuelto una mano. Púlsalo y la coges.', null, 'mano']]);
+      } else if (L.length < 3)
+        this.una('almacen', [['Todo lo que traes se guarda solo en ese almacén. Coge también lo demás.', [4.6, 7.6]]]);
       return;
     }
     if (!F.length) {
@@ -570,6 +772,7 @@ class Guia {
     if (l.t < l.tx.length * LETRA) {
       l.t = l.tx.length * LETRA;
       l.i = l.tx.length;
+      l.ve = 1;
       return;
     }
     this.linea = null;
@@ -660,11 +863,7 @@ class Guia {
         this.aparece = 0;
         n.pt.guia = 1;
         this.pos = [FX, FY];
-        this.di([
-          [SALUDO, [6, 6], 'reloj'],
-          ['Cuando hable, pulsa el reloj y sigo. Sin prisa: tengo toda la muerte.', [6, 6], 'reloj'],
-        ]);
-        this.sigue();
+        this.di([...SALUDO, () => this.duda()]);
         n.pinta2();
       }
     }
@@ -674,21 +873,37 @@ class Guia {
     if (habla) {
       if (!this.linea && this.cola.length) {
         // al terminar la explicacion, la flecha del sitio
-        const [tx, e, b] = this.cola.shift();
-        this.linea = { tx, e, b, t: 0, i: 0 };
+        const q = this.cola.shift();
+        if (typeof q === 'function') return q();
+        const [tx, e, b, f, salta] = q;
+        this.linea = { tx, e, b, f, salta: salta || 0, t: 0, i: 0, ve: !f };
+        this.ult = f;
+        if (f) this.llega = 0;
       }
       const l = this.linea;
-      if (l) {
+      // si hay que ensenar algo, primero llega la camara y luego habla
+      if (l && !l.ve) l.ve = this.llega;
+      if (l?.salta && l.ve && !n.an && l.t > (l.hechas = l.hechas ?? 0) * 900 + 200) {
+        l.salta--;
+        l.hechas++;
+        this.zancada();
+      }
+      if (l?.ve) {
         l.t += dt;
         const q = Math.min(l.tx.length, Math.floor(l.t / LETRA));
         for (; l.i < q; l.i++) if (/\S/.test(l.tx[l.i]) && (!l.i || l.tx[l.i - 1] === ' ')) uuh(n, l.tx.slice(l.i).split(' ')[0]);
-      } else if (!this.manda && !this.ocio && !n.fin && !n.pt.hecho.mapa && performance.now() - this.quieto > 45000) {
+      } else if (!l && !this.manda && !this.ocio && !n.fin && !n.pt.hecho.mapa && performance.now() - this.quieto > 45000) {
         this.ocio = 1;
         this.di([['¿Sigues ahí? El fantasma soy yo.', null]]);
       }
     }
     const l = this.linea;
-    this.caja(l && habla ? l.tx : '', l ? Math.floor(l.t / LETRA) : 0);
+    if (n.casa && n.pt.guia && n.pt.hecho.mapa && n.pt.oido.fin && n.pt.oido.vermapa && !this.manda && !tapado) {
+      n.pt.guia = 0;
+      this.adios = performance.now();
+      this.sigue();
+    }
+    this.caja(l?.ve && habla ? l.tx : '', l ? Math.floor(l.t / LETRA) : 0);
     this.apunta(tapado);
   }
   /* que boton senalar ahora */
@@ -705,7 +920,7 @@ class Guia {
         return this.senala(`[data-panel="${this.panel[0]}"] [data-pb="${this.panel[1]}"]:not(:disabled)`);
       return this.senala('');
     }
-    if (l) return this.senala(l.b ? BOT[l.b] : '');
+    if (l) return this.senala(l.b && l.ve ? BOT[l.b] : '');
     this.senala(tapado ? '' : BOT[this.boton] || '');
   }
   senala(s) {
@@ -767,7 +982,7 @@ class Guia {
   }
   /* el camino, en el suelo */
   senda(g, t) {
-    if (this.linea || !this.fin || this.boton === 'reloj') return;
+    if (this.linea || this.cola.length || !this.fin || this.boton === 'reloj') return;
     this.ruta.forEach(([i, j], n) => {
       g.globalAlpha = 0.32 + 0.3 * Math.max(0, S(t / 260 - n * 0.7));
       rs(g, '#ffd45a', [[(j + 1.5) * T - 1, (i + 1.5) * T + 3, 4, 3]]);
@@ -776,14 +991,37 @@ class Guia {
   }
   pinta(g, t, dt, x, y) {
     const n = this.n;
-    if (!this.activo || (this.aparece && this.aparece <= E0)) return;
+    if (this.adios) {
+      const q = (t - this.adios) / 900;
+      if (q > 1 || !this.pos) this.adios = 0;
+      else {
+        pintaEspiritu(g, this.pos[0], this.pos[1] - q * q * 60, t, Math.max(0, 1 - q * 2));
+        return;
+      }
+    }
+    if ((!this.activo && !this.enBola) || (this.aparece && this.aparece <= E0)) return;
     if (this.aparece) return this.baja(g, t, x);
+    if (this.enBola) {
+      const [a, b] = this.nido(),
+        v = 1 - Math.exp(-dt / 330);
+      this.pos ??= [a, b];
+      this.forma = mez(this.forma, this.bola ? 0 : 1, 1 - Math.exp(-dt / 200));
+      if (Math.abs(this.forma - (this.bola ? 0 : 1)) < 0.02) this.forma = this.bola ? 0 : 1;
+      this.pos = [mez(this.pos[0], a, v), mez(this.pos[1], b, v)];
+      pintaEspiritu(g, ...this.pos, t, this.forma);
+      if (this.pista > t && !this.manda) dorada(g, R(this.pos[0]), R(this.pos[1]) - 9, t, 0.8);
+      return;
+    }
+    if (this.mirar && !this.linea && !this.cola.length) {
+      const m = this.foco();
+      if (m) dorada(g, R((m[1] + 1.5) * T), R((m[0] + 1.5) * T) - 12, t, 0.85);
+    }
     const l = this.linea,
       f = this.fin,
       r = this.ruta,
       // va por delante, sin alejarse mucho
       p = !l && f && r.length > 1 ? r[Math.min(r.length - 1, 4)] : null,
-      e = l ? l.e : n.casa && n.pt.hecho.mapa ? [2.4, 6.4] : null,
+      e = l ? (typeof l.e === 'function' ? l.e(n) : l.e) : this.mirar ? junto(n) : n.casa && n.pt.hecho.mapa ? [2.4, 6.4] : null,
       izq = (p ? p[1] : n.yo.j) > n.W * 0.6 || (n.casa && (p ? p[0] : n.yo.i) > 5) ? -20 : 20,
       d = e ? [(e[1] + 1.5) * T, (e[0] + 1.5) * T] : p ? [(p[1] + 1.5) * T + izq, (p[0] + 1.5) * T - 8] : [x + izq, y - 10],
       v = 1 - Math.exp(-dt / 300);

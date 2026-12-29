@@ -50,9 +50,22 @@ El juego clásico no ha cambiado: todo vive en `public/retro-z-md/pruebas/`.
 
 ## Guardado para después
 
-Tutorial, los otros biomas, y el dibujo de espaldas propio y la gorra ajustada de los otros 7 personajes.
+Los otros biomas, y el dibujo de espaldas propio y la gorra ajustada de los otros 7 personajes.
 
-## Tutorial (versión 3.4)
+## Inicio, cinemática y tutorial opcional (versión 3.5)
+
+- `inicio.js`: la pantalla de inicio. Sin partida, el cielo de la cinemática en bucle; con partida, tú junto a la hoguera. Si algo falla ahí, el juego entra igual.
+- `cine.js`: la cinemática (31 s), dibujada con las piezas del juego, y su sonido. Se salta con un toque y se vuelve a ver desde Ajustes, en «Ver el principio». `claro.png` es el claro del final.
+- El espíritu pregunta si quieres tutorial. Si no, `pt.salta`: se queda hecho una bolita donde la hoguera, las misiones son las mismas y se sale al Bosque Callado. Al tocarla ofrece empezar de cero. Desaparece al tener el mapa.
+- En el claro, tocar un edificio te lleva corriendo (`vete` en `juego.js`).
+- La cámara va a lo que explica cada frase: cuarto dato de cada línea en `PASOS`.
+- El zombi del mapa `t2` va a zancadas de hasta 4 casillas (`ronda`) y se para en las puntas.
+- El botón del centro es una mano cuando hay algo que coger.
+- `APARTE`: lo que se explica una vez, con o sin tutorial (despistar, hacha y ventanas).
+
+**Siguiente (3.6):** mapas infinitos desde la misión 5, o desde la 1 si te saltas el tutorial, y las misiones 8 a 10.
+
+## Tutorial
 
 Las cuatro primeras misiones enseñan a jugar y tienen mapa propio, siempre igual y sin zombis que entren después.
 

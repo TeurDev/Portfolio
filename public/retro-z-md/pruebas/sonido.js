@@ -13,6 +13,8 @@ const TONO = {
   bum: [150, 32, 0.4, 'sawtooth', 0.12],
   gana: [440, 990, 0.35, 'square', 0.05],
   pierde: [300, 70, 0.5, 'square', 0.05],
+  fium: [170, 1500, 0.42, 'triangle', 0.09],
+  cae: [150, 55, 0.16, 'square', 0.07],
 };
 // el audio, si se puede oir. Con mira, solo pregunta: no lo enciende
 function oye(n, mira) {

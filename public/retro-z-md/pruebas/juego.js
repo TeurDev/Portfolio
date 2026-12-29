@@ -29,7 +29,7 @@ import {
   tope,
 } from './base.js';
 import { CAT, DE_K, PILA, PILA_DE, RECO, catDe, cualM, dibDe } from './materiales.js';
-import { BUSCA, DURF, FIN_, SUELTO, TALA, coge1, lena, muneco, puesto, rebusca, tala } from './personaje.js';
+import { BUSCA, DURF, FIN_, SUELTO, TALA, coge1, lena, muneco, polvo, puesto, rebusca, tala } from './personaje.js';
 import { calla, sonido } from './ambiente.js';
 import { suena } from './sonido.js';
 import { nodoHtml, pieza } from './paneles.js';
@@ -120,6 +120,7 @@ class Nivel {
     this.m = m.map((f) => [...f]);
     if (lug) this.siembra(lug);
     this.preg = null;
+    this.corre = this.toque = null;
     this.faro = { v: 0, on: 0, lejos: 0 };
     this.lumb = 0;
     if (this.casa) this.m = this.m.map((f) => f.map((c) => (LEVANTA[c] && !this.pt.hecho[LEVANTA[c]] ? '.' : c)));
@@ -444,7 +445,12 @@ class Nivel {
   }
   decide(si) {
     if (!this.preg) return;
+    const { hace } = this.preg;
     this.preg = null;
+    if (hace) {
+      hace(si);
+      return this.pinta2();
+    }
     this.guia.cola = [];
     this.guia.linea = null;
     this.guia.quieto = performance.now();
@@ -486,7 +492,7 @@ class Nivel {
         ? [nodoHtml(['div', 'breq'], ...M.map(([k, v, si]) => nodoHtml(['span', si ? 'si' : ''], pieza(dibDe(k), 40), v)))]
         : []),
       ...(q.fan ? [nodoHtml(['div', 'fan'], CARA(), nodoHtml(['p'], q.fan))] : []),
-      nodoHtml(['div', 'dos'], bot(q.si, 'saleSi', 1), bot(q.no, 'saleNo')),
+      nodoHtml(['div', 'dos'], bot(q.si, 'saleSi', !q.ojo), bot(q.no, 'saleNo', q.ojo)),
     );
   }
   mision() {
@@ -622,15 +628,51 @@ class Nivel {
         z.v = 0;
       }
   }
+  /* tocar algo del claro: corres hasta alli y entras. x, y: donde has tocado */
+  vete(x, y) {
+    if (!this.casa || this.fin || this.preg || this.uso || this.haz || this.alMapa || this.vase) return;
+    if (this.guia.despierta(x, y) || this.guia.manda) return;
+    let d = 20,
+      m = null;
+    this.m.forEach((f, i) =>
+      f.forEach((c, j) => {
+        const k = c === 'F' ? this.pt.hecho.hoguera : c === 'A' || LEVANTA[c];
+        if (!k) return;
+        // los edificios son altos: vale tocar tambien por encima
+        const q = Math.min(Math.hypot((j + 1.5) * T - x, (i + 1.5) * T - y), Math.hypot((j + 1.5) * T - x, (i + 0.7) * T - y));
+        if (q < d) {
+          d = q;
+          m = c;
+        }
+      }),
+    );
+    if (!m) return;
+    const y0 = [this.yo.i, this.yo.j];
+    let L = null;
+    this.m.forEach((f, i) =>
+      f.forEach((c, j) => {
+        const r = c === m ? this.guia.camino(y0, [i, j]) : [];
+        if (r.length && (!L || r.length < L.length)) L = r;
+      }),
+    );
+    if (!L) return;
+    this.verMis = false;
+    this.mision();
+    this.toque = { x, y, t: performance.now() };
+    this.corre = L.map(([i, j], n) => [i - (n ? L[n - 1][0] : y0[0]), j - (n ? L[n - 1][1] : y0[1])]);
+  }
   juega(di, dj, ya) {
     if (this.preg || this.alMapa || this.vase) return;
     if (this.guia.manda) {
+      this.corre = null;
       if (this.verMis) {
         this.verMis = false;
         return this.mision();
       }
+      const era = this.guia.linea;
       if ((!di && !dj) || this.guia.aparece) this.guia.toca();
-      return;
+      // si te pedia justo pulsar la mano, el mismo toque ya coge
+      if (era?.b !== 'mano' || this.guia.manda || di || dj) return;
     }
     this.guia.quieto = performance.now();
     if (this.uso) {
@@ -790,6 +832,18 @@ class Nivel {
     this.pinta2();
     if (this.fin && !this.casa && !this.lug?.tuto) this.apunta();
   }
+  /* de lado a lado de su fila, a zancadas de hasta 4 casillas. En cada punta se para a mirar */
+  ronda({ i, j, d, q = 0 }, y = this.yo) {
+    if (q > 0) return { i, j, d, q: q - 1 };
+    const pasa = (v) => !this.tapa(i, v) && this.en(i, v) !== '~';
+    let v = d[1];
+    if (!pasa(j + v)) v = -v;
+    for (let n = 0; n < 4 && pasa(j + v); n++) {
+      j += v;
+      if (i === y.i && j === y.j) break;
+    }
+    return pasa(j + v) ? { i, j, d: [0, v], q: 0 } : { i, j, d: [0, -v], q: v < 0 ? 4 : 1 };
+  }
   estalla(i, j) {
     this.m[i][j] = '.';
     this.hoyos.push([i, j]);
@@ -820,10 +874,10 @@ class Nivel {
         if (++z.v > 3) z.e = 'vaga';
       }
     } else if (z.modo === 'ronda') {
-      // de lado a lado de su fila
-      const pasa = (d) => !this.tapa(z.i, z.j + d) && this.en(z.i, z.j + d) !== '~';
-      if (!pasa(z.d[1])) z.d = [0, -z.d[1]];
-      if (pasa(z.d[1])) n = { i: z.i, j: z.j + z.d[1] };
+      const r = this.ronda(z);
+      z.d = r.d;
+      z.q = r.q;
+      if (r.j !== z.j) n = { i: z.i, j: r.j };
     } else if (!z.modo && Math.random() < 0.55) {
       if (!z.d || Math.random() < 0.3 || this.tapa(z.i + z.d[0], z.j + z.d[1])) z.d = D[Math.floor(Math.random() * 4)];
       n = { i: z.i + z.d[0], j: z.j + z.d[1] };
@@ -924,7 +978,12 @@ class Nivel {
     }
   }
   dibuja_(t, dt) {
-    if (this.vase && t > this.vase) this.va(this.pt.hecho.mapa ? '1.1' : 't' + (1 + this.pt.mis));
+    if (this.vase && t > this.vase) this.va(this.pt.hecho.mapa || this.pt.salta ? '1.1' : 't' + (1 + this.pt.mis));
+    if (this.corre && !this.an && !this.choque) {
+      const q = this.corre.shift();
+      if (!this.corre.length) this.corre = null;
+      this.juega(...q);
+    }
     if (this.alMapa && t > this.alMapa) {
       this.alMapa = 0;
       this.yo = { i: this.yo.i - 1, j: this.yo.j };
@@ -947,9 +1006,11 @@ class Nivel {
     g.imageSmoothingEnabled = false;
     const el = this.an ? t - this.an.t0 : 1e9,
       sua = (q) => 1 - (1 - tope(q)) ** 2,
+      // las zancadas duran mas, para que se vea por donde pasa
+      salta = this.zs.some((z) => Math.abs(z.i - z.a.i) + Math.abs(z.j - z.a.j) > 1),
       qy = sua(el / 140),
-      qz = sua((el - 90) / 150);
-    if (el > 260) this.an = null;
+      qz = salta ? tope((el - 60) / 480) : sua((el - 90) / 150);
+    if (el > (this.corre ? 145 : salta ? 560 : 260)) this.an = null;
     if (this.cog && t - this.cog.t0 > (this.aqui()?.dura || 1150)) {
       this.cog = null;
       this.juega(0, 0, 1);
@@ -973,19 +1034,28 @@ class Nivel {
       return [o * v.dj, o * v.di];
     };
     if (this.vibra && t - this.vibra.t0 > 420) this.vibra = null;
+    // si el espiritu te ensena algo, la camara va alli y lo deja en lo que no tapa su cuadro
     const tj = this.z0?.querySelector('.mis:not([hidden])'),
-      he = h - (tj ? tj.offsetHeight / (cv.clientWidth / w) + 4 : 0);
+      foco = this.guia.foco(),
+      he = h - (tj || foco ? (tj?.offsetHeight || 96) / (cv.clientWidth / w) + 4 : 0);
     const X = (yo.j + 1.5) * T,
       Y = (yo.i + 1.5) * T,
-      cx = this.casa || W + M * 2 <= w ? (W - w) / 2 : tope(X - w / 2, -M, W - w + M),
+      fx_ = foco ? (foco[1] + 1.5) * T : X,
+      fy_ = foco ? (foco[0] + 1.5) * T : Y,
+      cx = this.casa || W + M * 2 <= w ? (W - w) / 2 : tope(fx_ - w / 2, -M, W - w + M),
       cy = this.casa
         ? H - 24 <= he
           ? (H - he) / 2
-          : tope(Y - he / 2, 0, H - he)
+          : tope(fy_ - he / 2, 0, H - he)
         : H + M * 2 <= he
           ? (H - he) / 2
-          : tope(Y - he / 2, -M, H - he + M);
-    this.cam = this.cam ? [mez(this.cam[0], cx, 0.2), mez(this.cam[1], cy, 0.2)] : [cx, cy];
+          : tope(fy_ - he / 2, -M, H - he + M);
+    if (foco) this.viaja = 1;
+    const vel = this.viaja ? 0.09 : 0.2;
+    this.cam = this.cam && !(foco && this.guia.velo) ? [mez(this.cam[0], cx, vel), mez(this.cam[1], cy, vel)] : [cx, cy];
+    const lejos = Math.hypot(this.cam[0] - cx, this.cam[1] - cy);
+    this.guia.llega = lejos < 7;
+    if (!foco && lejos < 2) this.viaja = 0;
     p(g, '#1d230f', 0, 0, w, h);
     g.save();
     const G_ = this.bum.find((b) => b.grande && t > b.t),
@@ -1042,6 +1112,7 @@ class Nivel {
       }),
     );
     // lo que ve un zombi: al tocarlo, o todos a la vez desde Desarrollo
+    if (this.sel && this.guia.sigueViendo()) this.sel.t = Math.max(this.sel.t, t - 1000);
     if (this.sel && (t > this.sel.t + 2000 || !this.zs.includes(this.sel.z))) this.sel = null;
     for (const z of this.dev.ciego ? (this.sel ? [this.sel.z] : []) : this.zs) {
       const q = this.sel?.z === z ? t - this.sel.t : 900,
@@ -1312,18 +1383,28 @@ class Nivel {
         j = mez(z.a.j, z.j, qz),
         x = (j + 1.5) * T,
         y = (i + 1.5) * T,
-        anda = el < 260 && (z.a.i !== z.i || z.a.j !== z.j);
+        pasos = Math.abs(z.i - z.a.i) + Math.abs(z.j - z.a.j),
+        anda = el < (pasos > 1 ? 560 : 260) && pasos > 0,
+        bote = pasos > 1 ? Math.abs(S(qz * PI * pasos)) * 3 : S(qz * PI) * 2;
       L.push([
         i,
         () => {
           Z.sombra(g, x, y + 7);
           g.drawImage(
             Z.zombi(
-              z.e === 'ataca' ? (Math.floor(t / 170) % 2 ? 'come1' : 'base') : anda ? (qz < 0.5 ? 'paso1' : 'paso2') : Z.vida(z.n, t),
+              z.e === 'ataca'
+                ? Math.floor(t / 170) % 2
+                  ? 'come1'
+                  : 'base'
+                : anda
+                  ? (pasos > 1 ? (qz * pasos * 2) % 2 < 1 : qz < 0.5)
+                    ? 'paso1'
+                    : 'paso2'
+                  : Z.vida(z.n, t),
               z.n,
             ),
             Math.round(x - 9),
-            Math.round(y - 9 - alza(z, qz) - (anda ? S(qz * PI) * 2 : 0)),
+            Math.round(y - 9 - alza(z, qz) - (anda ? bote : 0)),
           );
         },
       ]);
@@ -1400,6 +1481,27 @@ class Nivel {
                   Y0 -= Math.round(asombro[1]);
                 }
                 if (golpe.pose && !(mira >= 0) && ct < 0) pose = golpe.pose;
+                if (this.cayendo) {
+                  // vienes de la pantalla de inicio: caes del cielo, te aplastas y rebotas
+                  const q = t - this.cayendo;
+                  if (q > 1000) this.cayendo = 0;
+                  else if (q < 300) {
+                    pose = 'manos1';
+                    golpe.salto += (1 - tope(q / 300) ** 2) * 190;
+                    golpe.ax = 0.8;
+                    golpe.ay = 1.3;
+                  } else if (q < 480) {
+                    if (!this.suelo_) suena(this, 'cae');
+                    this.suelo_ = 1;
+                    pose = 'ojos';
+                    golpe.ax = 1.2;
+                    golpe.ay = 0.7;
+                  } else {
+                    this.suelo_ = 0;
+                    golpe.salto += S(tope((q - 480) / 260) * PI) * 5;
+                  }
+                  if (q > 300) polvo(g, X, Y + 8, tope((q - 300) / 600), 9);
+                }
                 const frio = this.casa && !this.pt.hecho.hoguera && !anda;
                 if (frio && !golpe.pose && !asombro) {
                   pose = Math.floor(t / 1700) % 3 ? 'manos1' : 'baja';
@@ -1572,7 +1674,12 @@ class Nivel {
             p(g, d < 0.4 ? '#fff3a0' : d < 0.7 ? '#ffa531' : '#e8512b', x + 8 + a, y + 8 + c, 2, 2);
         }
     }
-    const n = g.createRadialGradient(X, Y, T * 2, X, Y, T * 8);
+    // la luz va contigo, o adonde este mirando la camara
+    this.foco_ = mez(this.foco_ || 0, foco ? 1 : 0, foco ? 0.09 : 0.14);
+    if (foco) this.focoA = [fx_, fy_];
+    const lx = this.focoA ? mez(X, this.focoA[0], this.foco_) : X,
+      ly = this.focoA ? mez(Y, this.focoA[1], this.foco_) : Y;
+    const n = g.createRadialGradient(lx, ly, T * 2, lx, ly, T * 8);
     n.addColorStop(0, '#0a0e1c00');
     n.addColorStop(1, this.casa && this.pt.hecho.hoguera ? '#0a0e1c48' : '#0a0e1c94');
     g.fillStyle = n;
@@ -1589,6 +1696,19 @@ class Nivel {
     if (!this.casa && sal) {
       this.lumb = mez(this.lumb, this.yo.i === sal[0] && this.yo.j === sal[1] ? 1 : 0, 1 - Math.exp(-dt / 220));
       luciernagas(g, (sal[1] + 1.5) * T, (sal[0] + 1.5) * T, this.lumb, t);
+    }
+    if (this.toque) {
+      const q = (t - this.toque.t) / 480;
+      if (q > 1) this.toque = null;
+      else {
+        g.globalAlpha = 1 - q;
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * 2 * PI,
+            r = 4 + q * 9;
+          p(g, '#ffd45a', Math.round(this.toque.x + Math.cos(a) * r), Math.round(this.toque.y + S(a) * r * 0.8), 2, 2);
+        }
+        g.globalAlpha = 1;
+      }
     }
     this.guia.circulo(g, t);
     if (!(this.fin && this.fin !== 'sale')) this.guia.pinta(g, t, dt, X, Y);

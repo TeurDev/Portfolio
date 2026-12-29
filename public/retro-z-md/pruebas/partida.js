@@ -53,6 +53,7 @@ const cargaP = (n) => {
     const d = JSON.parse(localStorage.getItem(CAJON));
     if (d?.v !== 1) return null;
     const b = nueva();
+    d.pt.duda ??= 1; // las partidas de antes de la pregunta ya iban con tutorial
     n.vista = d.vista;
     const pt = { ...b, ...d.pt, traje: { ...b.traje, ...d.pt.traje }, alm: { ...b.alm, ...d.pt.alm }, prod: { ...b.prod, ...d.pt.prod } };
     avanza(pt);
@@ -233,6 +234,8 @@ const nueva = () => ({
   mat: 0,
   diario: [],
   prod: { lenera: 0, tendedero: 0 },
+  duda: 0, // si ya has contestado a la pregunta del espiritu
+  salta: 0, // si has dicho que te apanas solo
 });
 const LEVANTA = { e: 'tienda', n: 'lenera', b: 'banco', d: 'tendedero', m: 'mesa' };
 const ZONA_N = ['', 'la ciudad', 'lo oscuro'];
