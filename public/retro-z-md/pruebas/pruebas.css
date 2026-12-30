@@ -1390,3 +1390,18 @@ button.hueq {
     animation: none;
   }
 }
+
+.num {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.num b {
+  min-width: 30px;
+  text-align: center;
+}
+.num .sgb {
+  width: 46px;
+  min-width: 46px;
+  padding: 0;
+}

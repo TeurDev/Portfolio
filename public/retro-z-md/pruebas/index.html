@@ -202,7 +202,7 @@
                 font-size: 14px;
               "
             >
-              Versión 3.5
+              Versión 3.6
             </button>
           </div>
           <div data-pan="dev" class="panel" hidden>
@@ -218,6 +218,30 @@
             <div class="sgf">
               <span>Ver las minas enterradas</span
               ><button class="sgi" role="switch" aria-label="Ver las minas enterradas" data-sw="minas" aria-checked="false"></button>
+            </div>
+            <div class="sgf">
+              <span>Zombis por tramo</span
+              ><span class="num"
+                ><button class="sgb" data-hz="num" data-k="zombis" data-d="-1" aria-label="Zombis por tramo: menos">−</button
+                ><b data-num="zombis">0</b
+                ><button class="sgb" data-hz="num" data-k="zombis" data-d="1" aria-label="Zombis por tramo: más">+</button></span
+              >
+            </div>
+            <div class="sgf">
+              <span>Turnos hasta otro zombi</span
+              ><span class="num"
+                ><button class="sgb" data-hz="num" data-k="cada" data-d="-1" aria-label="Turnos hasta otro zombi: menos">−</button
+                ><b data-num="cada">0</b
+                ><button class="sgb" data-hz="num" data-k="cada" data-d="1" aria-label="Turnos hasta otro zombi: más">+</button></span
+              >
+            </div>
+            <div class="sgf">
+              <span>Tramos entre casas</span
+              ><span class="num"
+                ><button class="sgb" data-hz="num" data-k="casaCada" data-d="-1" aria-label="Tramos entre casas: menos">−</button
+                ><b data-num="casaCada">0</b
+                ><button class="sgb" data-hz="num" data-k="casaCada" data-d="1" aria-label="Tramos entre casas: más">+</button></span
+              >
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px">
               <button class="sgb" data-hz="zmas">Más zombis</button><button class="sgb" data-hz="mmas">Más material</button

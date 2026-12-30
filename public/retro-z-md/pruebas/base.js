@@ -49,12 +49,12 @@ function contorno(c) {
   return c;
 }
 const TAM = {};
-const cosa = (k) =>
-  (hecho[k] ??= (() => {
-    const c = lienzo(...(TAM[k] || [48, 40]));
-    DIB[k](c.getContext('2d'), 0);
-    return (NUEVA.test(k) ? filo : contorno)(c);
-  })());
+const traza = (k, f) => {
+  const c = lienzo(...(TAM[k] || [48, 40]));
+  f(c.getContext('2d'), 0);
+  return (NUEVA.test(k) ? filo : contorno)(c);
+};
+const cosa = (k) => (hecho[k] ??= traza(k, DIB[k]));
 const filas = (g, c, x, y, an) => an.forEach((a, i) => p(g, c, x - a, y + i, a * 2, 1));
 const rs = (g, c, L) => L.forEach((q) => p(g, c, ...q));
 const V1 = '#93b04a';
@@ -784,6 +784,7 @@ const NEU = ['#5d6354', '#454a3e', '#2f332a', '#1f221c'];
 const i_ = (...L) => L[Math.floor(Math.random() * L.length)];
 
 export {
+  traza,
   A0,
   A1,
   A2,

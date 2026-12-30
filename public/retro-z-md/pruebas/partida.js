@@ -183,10 +183,10 @@ const sigue_ = (pt, b) => {
   return i < 1 || pt.abiertos.includes(BIOMAS[i - 1].id);
 };
 const puede = (pt, b) => sigue_(pt, b) && tieneTodo(pt, b) && (pt.retos[b.reto?.[2]] || 0) >= (b.reto?.[1] || 0);
-/* El claro: misiones y reparto. Bioma: zombis al empezar, cada cuantos turnos entra otro y maximo a la vez */
+/* Adonde se puede ir */
 const SITIO = {
-  1.1: { mapas: ['linde', 'claro1'], combo: [1, 14], zs: 2, cada: 40, max: 4, hay: ['madera', 'madera', 'tela', 'piedra', 'madera'] },
-  1.2: { mapas: ['zarzal'], combo: [3], zs: 2, cada: 35, max: 4, hay: ['tela', 'tela', 'madera', 'tela', 'madera'] },
+  1.1: { sin: 1 }, // sin fin: sus numeros, en numeros.js
+  1.2: { sin: 1 },
   // el tutorial: siempre iguales y sin que entre nadie mas. zombi: quieto o de ronda
   t1: { tuto: 1, mapas: ['t1'], lados: [2, 10, 2, 2], sue: 9, zombi: 'quieto' },
   t2: { tuto: 2, mapas: ['t2'], lados: [5, 5, 5, 5], sue: 1, zombi: 'ronda' },

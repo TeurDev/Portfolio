@@ -18,6 +18,7 @@ import {
   puedeH,
   sigue_,
 } from './partida.js';
+import { PRUEBA } from './numeros.js';
 import { MAPAS, diario, nodoHtml, pieza, probador, tablon, taller } from './paneles.js';
 import { MPEQ, dibDe } from './materiales.js';
 import { Nivel } from './juego.js';
@@ -483,6 +484,7 @@ function pulsa(b, z) {
     if (n.casa && n.aqui()) return n.juega(...NO);
     if (n.casa) return abreP(z, 'cosas');
     const q = n.queHago();
+    if (q === 'puerta') return n.guia.manda ? n.juega(...NO) : n.sf.usaPuerta();
     return q ? n.juega(...q) : n.avisa(n.aqui() ? 'No te cabe' : 'Aquí no hay nada que hacer');
   }
   if (h === 'mision') {
@@ -527,9 +529,14 @@ function pulsa(b, z) {
   if (h === 'abre') abre(z, 'op');
   if (h === 'cierra') abre(z, '');
   if (h === 'dev') abre(z, 'dev');
+  if (h === 'num') {
+    const k = b.dataset.k;
+    PRUEBA[k] = Math.max(-14, Math.min(20, PRUEBA[k] + +b.dataset.d));
+    b.parentElement.querySelector('b').textContent = (PRUEBA[k] > 0 ? '+' : '') + PRUEBA[k];
+  }
   if (h === 'ver') {
     z._v = (z._v || 0) + 1;
-    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.5';
+    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.6';
     if (z._v >= 5) {
       const e = z.querySelector('[data-hz="dev"]');
       e.hidden = false;
@@ -567,7 +574,10 @@ function pulsa(b, z) {
     n.mad = n.lista.length;
     n.pinta2();
   }
-  if (h === 'fin') {
+  if (h === 'fin' && n.sf) {
+    n.sf.aLaSalida();
+    abre(z, '');
+  } else if (h === 'fin') {
     n.m.forEach((f, i) =>
       f.forEach((c, j) => {
         if (c === 'X') {

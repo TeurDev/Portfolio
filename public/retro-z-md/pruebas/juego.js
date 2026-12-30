@@ -37,6 +37,7 @@ import { abreMapa, abreP } from './pagina.js';
 import { DURA, MALEZA, NIVEL1, OBRA, SITIOS, almacen, caeSombra, campo, listo, luces, obra, pi_, usa } from './claro.js';
 import { BIT_ESC, CRISTAL, PARED, URB, aviso, cualV, cual_, enterrada, muros, vario, vidrio } from './piezas.js';
 import { CARA, Guia, SUELO, pregunta, reflejo } from './tutorial.js';
+import { Sinfin } from './tramos.js';
 import { farol, flecha, llama, luciernagas, luzFarol, prende } from './salida.js';
 
 class Nivel {
@@ -47,7 +48,7 @@ class Nivel {
     this.vase = 0;
     this.preg = null;
     const q = SITIO[mapa];
-    if (q) {
+    if (q && !q.sin) {
       const v = (q.v = ((q.v ?? -1) + 1) % q.mapas.length);
       this.vario = v;
       this.modo = q.combo?.[v] ?? -1;
@@ -61,6 +62,13 @@ class Nivel {
       this.lados = [2, 10, 2, 2];
       this.valla = false;
       this.op.borde = 11;
+      return;
+    }
+    if (this.sf) {
+      this.sue = this.sf.C.sue;
+      this.lados = this.sf.C.orilla === 'zarzas' ? [5, 5, 5, 5] : [2, 2, 2, 2];
+      this.valla = false;
+      this.orla = { coches: [], ojos: [] };
       return;
     }
     if (this.lug?.tuto) {
@@ -96,7 +104,8 @@ class Nivel {
     this.vac = [];
     this.desp = 0;
     this.visto = 0;
-    const m = MAPA[lug ? lug.mapas[this.vario || 0] : 'claro'];
+    this.sf = null;
+    const m = lug?.sin ? ['.'] : MAPA[lug ? lug.mapas[this.vario || 0] : 'claro'];
     Object.assign(this, {
       H: m.length,
       W: m[0].length,
@@ -118,7 +127,9 @@ class Nivel {
       tirado: new Map(),
     });
     this.m = m.map((f) => [...f]);
-    if (lug) this.siembra(lug);
+    this.ag = new Map();
+    if (lug?.sin) this.sf = new Sinfin(this, this.mapa);
+    else if (lug) this.siembra(lug);
     this.preg = null;
     this.corre = this.toque = null;
     this.faro = { v: 0, on: 0, lejos: 0 };
@@ -168,7 +179,9 @@ class Nivel {
   queHago() {
     const o = this.aqui();
     if (o && this.cabe(o.k)) return NO;
-    if (this.pt.mano === 'hacha') return D.find(([a, b]) => this.en(this.yo.i + a, this.yo.j + b) === 'L');
+    const L = this.pt.mano === 'hacha' && D.find(([a, b]) => this.en(this.yo.i + a, this.yo.j + b) === 'L');
+    if (L) return L;
+    if (this.sf?.puerta()) return 'puerta';
   }
   aqui() {
     const { i, j } = this.yo,
@@ -553,10 +566,10 @@ class Nivel {
     return this.m[i]?.[j] ?? '#';
   }
   tapa(i, j) {
-    return '#VTCBoLWA1234Fenbdm'.includes(this.en(i, j));
+    return '#VTCBoLWA1234Fenbdm▓▢▤▦▥█'.includes(this.en(i, j));
   }
   opaco(i, j) {
-    return '#TCBs'.includes(this.en(i, j));
+    return '#TCBs▓▦▥█'.includes(this.en(i, j));
   }
   ve(a, b, R = VISTA) {
     const di = b.i - a.i,
@@ -585,7 +598,8 @@ class Nivel {
       }
       for (const [x, y] of D) {
         const n = { i: c.i + x, j: c.j + y };
-        if (!this.tapa(n.i, n.j) && !prev.has(id(n.i, n.j))) {
+        // una puerta cerrada no los para: la rompen
+        if ((!this.tapa(n.i, n.j) || this.en(n.i, n.j) === '▥') && !prev.has(id(n.i, n.j))) {
           prev.set(id(n.i, n.j), c);
           q.push(n);
         }
@@ -621,6 +635,7 @@ class Nivel {
   ruido(i, j, r) {
     this.ondas.push({ i, j, r, t: performance.now() + 60 });
     suena(this, 'ruido');
+    this.sf?.oye(i, j, r);
     for (const z of this.zs)
       if (Math.hypot(z.i - i, z.j - j) <= r && z.e !== 'ataca') {
         z.e = 'busca';
@@ -715,7 +730,13 @@ class Nivel {
       }
     }
     // si ya estas en la salida y empujas hacia fuera, vuelve a preguntar
-    if (di > 0 && !this.an && !this.fin && !this.cog && this.yo.i === this.H - 1 && this.en(this.yo.i, this.yo.j) === 'X')
+    if (
+      (this.sf ? this.en(this.yo.i + di, this.yo.j + dj) === '#' : di > 0 && this.yo.i === this.H - 1) &&
+      !this.an &&
+      !this.fin &&
+      !this.cog &&
+      this.en(this.yo.i, this.yo.j) === 'X'
+    )
       return this.asoma();
     if (this.an || this.fin || (this.cog && !ya) || (this.choque && performance.now() - this.choque.t0 < Math.min(480, this.choque.dura)))
       return;
@@ -735,6 +756,7 @@ class Nivel {
     });
     if (dj) this.mira = dj;
     if (di || dj) {
+      this.sf?.abre(y.i + di, y.j + dj);
       if (this.tapa(y.i + di, y.j + dj)) {
         this.muro = [di, dj];
         {
@@ -750,11 +772,13 @@ class Nivel {
           this.ruido(y.i + di, y.j + dj, 6);
           suena(this, 'cristal');
         }
+        this.sf?.cristal(y.i + di, y.j + dj);
       } else {
         y.i += di;
         y.j += dj;
         const c = this.en(y.i, y.j);
-        if (c === 'v') this.ruido(y.i, y.j, this.pt.traje.botas ? 3 : OIDO.cristal);
+        if (c === 'v' || c === '▣') this.ruido(y.i, y.j, this.pt.traje.botas ? 3 : OIDO.cristal);
+        this.sf?.pisa(t);
         {
           const o = this.aqui();
           if (o?.suelto && !this.cabe(o.k)) {
@@ -807,7 +831,8 @@ class Nivel {
         suena(this, 'coge');
       }
     }
-    if (this.lug && !this.fin && this.turno % this.lug.cada === 0 && this.zs.length < this.lug.max) this.llega();
+    if (this.sf) this.sf.turno();
+    else if (this.lug && !this.fin && this.turno % this.lug.cada === 0 && this.zs.length < this.lug.max) this.llega();
     for (const o of [{ a: this.a, i: y.i, j: y.j }, ...this.zs])
       if (o.a.i !== o.i || o.a.j !== o.j)
         for (const [i, j, w] of [
@@ -852,6 +877,7 @@ class Nivel {
     suena(this, 'bum');
   }
   mueve(z) {
+    if (this.sf?.manda(z)) return;
     const y = this.yo,
       antes = z.e;
     let n = null;
@@ -881,9 +907,10 @@ class Nivel {
     } else if (!z.modo && Math.random() < 0.55) {
       if (!z.d || Math.random() < 0.3 || this.tapa(z.i + z.d[0], z.j + z.d[1])) z.d = D[Math.floor(Math.random() * 4)];
       n = { i: z.i + z.d[0], j: z.j + z.d[1] };
-      if (this.tapa(n.i, n.j) || this.en(n.i, n.j) === '~') n = null;
+      if (this.tapa(n.i, n.j) || '~✱'.includes(this.en(n.i, n.j))) n = null; // las zarzas solo las cruzan persiguiendo
     }
     if (n && z.e !== 'vaga' && ++z.p % 4 === 0) n = null; // cojean: cada cuatro pasos pierden uno
+    if (n && this.sf?.topa(z, n.i, n.j)) return;
     if (!n || this.zs.some((o) => o !== z && !o.x && o.i === n.i && o.j === n.j)) return;
     z.i = n.i;
     z.j = n.j;
@@ -902,7 +929,7 @@ class Nivel {
     const z = this.z0,
       q = (s) => z?.querySelector(s);
     if (!q('[data-tur]')) return;
-    q('[data-tur]').textContent = 'Turno ' + this.turno;
+    q('[data-tur]').textContent = this.sf ? 'Tramo ' + this.sf.t : 'Turno ' + this.turno;
     z.classList.toggle('enclaro', this.casa);
     {
       const ba = z.querySelector('[data-hz="accion"]');
@@ -1050,10 +1077,11 @@ class Nivel {
         : H + M * 2 <= he
           ? (H - he) / 2
           : tope(fy_ - he / 2, -M, H - he + M);
+    const camS = this.sf && !foco ? this.sf.camara(X, Y, w, he, VE) : [cx, cy];
     if (foco) this.viaja = 1;
     const vel = this.viaja ? 0.09 : 0.2;
-    this.cam = this.cam && !(foco && this.guia.velo) ? [mez(this.cam[0], cx, vel), mez(this.cam[1], cy, vel)] : [cx, cy];
-    const lejos = Math.hypot(this.cam[0] - cx, this.cam[1] - cy);
+    this.cam = this.cam && !(foco && this.guia.velo) ? [mez(this.cam[0], camS[0], vel), mez(this.cam[1], camS[1], vel)] : camS;
+    const lejos = Math.hypot(this.cam[0] - camS[0], this.cam[1] - camS[1]);
     this.guia.llega = lejos < 7;
     if (!foco && lejos < 2) this.viaja = 0;
     p(g, '#1d230f', 0, 0, w, h);
@@ -1065,7 +1093,8 @@ class Nivel {
       g.translate(Math.round(u), Math.round(u * 0.6));
     }
     g.translate(-Math.round(this.cam[0] * k) / k, -Math.round(this.cam[1] * k) / k);
-    if (M) {
+    if (this.sf) this.sf.fondo(g, t, (g) => flecha(g, 0, 0, this.lumb, t));
+    else if (M) {
       this.orla ??= haceOrla(this);
       echaOrla(this, g, this.orla.atras, t, 1);
       echaOrla(this, g, this.orla.cuadro(0, t), t, 0);
@@ -1107,7 +1136,7 @@ class Nivel {
         }
         if (c === 'X') {
           sal = [i, j];
-          if (!this.casa) flecha(g, x + 8, y + 21, this.lumb, t);
+          if (!this.casa && !this.sf) flecha(g, x + 8, y + 21, this.lumb, t);
         }
       }),
     );
@@ -1144,7 +1173,10 @@ class Nivel {
       }
       g.globalAlpha = 1;
     }
-    const L = [];
+    const L = [],
+      oi = this.sf?.oi || 0,
+      oj = this.sf?.oj || 0; // el dibujo de cada cosa depende de su sitio en el mundo, no en la ventana
+    this.sf?.cosas(g, t, L);
     for (const [a, l] of this.tirado) {
       const i = Math.floor(a / 99),
         j = a % 99,
@@ -1152,7 +1184,7 @@ class Nivel {
       // si lo estas cogiendo, el de arriba ya esta en tus manos
       l.slice(0, l.length - (this.cog && i === this.yo.i && j === this.yo.j && this.aqui()?.caido ? 1 : 0))
         .slice(-5)
-        .forEach((k, q) => L.push([i - 0.3 + q / 100, () => pon(g, cualM(k, i, j), x + [0, 3, -3, 1, -1][q], y - q * 2)]));
+        .forEach((k, q) => L.push([i - 0.3 + q / 100, () => pon(g, cualM(k, i + oi, j + oj), x + [0, 3, -3, 1, -1][q], y - q * 2)]));
     }
     this.m.forEach((f, i) =>
       f.forEach((c, j) => {
@@ -1165,10 +1197,11 @@ class Nivel {
             W: 'zarza' + (1 + ((i * 3 + j * 5) % 3)),
             s: urb ? 'esc' + vario(URB, i, j) : cual_('s', i, j),
             ...(RECO[c] || PILA[c]
-              ? { [c]: this.cog && i === this.yo.i && j === this.yo.j ? '' : PILA[c] ? 'p_' + PILA[c] : cualM(RECO[c].k, i, j) }
+              ? { [c]: this.cog && i === this.yo.i && j === this.yo.j ? '' : PILA[c] ? 'p_' + PILA[c] : cualM(RECO[c].k, i + oi, j + oj) }
               : {}),
           }[c];
         if (c === 's') {
+          if (this.sf) return; // los pinta tramos.js
           L.push([
             i + 0.3,
             () => {
@@ -1359,7 +1392,7 @@ class Nivel {
       this.trae = this.trae.map((k) => k);
       if (this.trae.length && this.trae.every((k) => !k)) this.trae = [];
     }
-    this.paredes ??= muros(this.m.map((f) => f.join('')));
+    this.paredes ??= this.sf ? [] : muros(this.m.map((f) => f.join('')));
     this.paredes.forEach((c, i) =>
       L.push([
         i + 0.05,
@@ -1390,6 +1423,7 @@ class Nivel {
         i,
         () => {
           Z.sombra(g, x, y + 7);
+          if (z.des && this.sf?.levanta(g, z, x, y, t)) return;
           g.drawImage(
             Z.zombi(
               z.e === 'ataca'
@@ -1467,7 +1501,7 @@ class Nivel {
                   const o = this.aqui();
                   if (o) {
                     mano.que = o.k;
-                    mano.var = this.yo.i * 7 + this.yo.j * 3;
+                    mano.var = (this.yo.i + oi) * 7 + (this.yo.j + oj) * 3;
                     o.cat ? rebusca(Z, g, X0, Y0, ct, F, t, o.cat, o.k) : coge1(Z, g, X0, Y0, ct, F, t);
                     mano.var = 0;
                     return;
@@ -1597,7 +1631,8 @@ class Nivel {
       L.push([sal[0] + 0.9, () => farol(g, fx, fy, F.v, t)]);
     }
     L.sort((a, b) => a[0] - b[0]).forEach((l) => l[1]());
-    if (M) {
+    if (this.sf) this.sf.encima(g, t);
+    else if (M) {
       echaOrla(this, g, this.orla.del, t, 0);
       echaOrla(this, g, this.orla.cuadro(1, t), t, 0);
       vidaOrla(this, g, t, 1);
