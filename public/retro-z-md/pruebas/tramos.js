@@ -5,6 +5,7 @@ import { DE_K, PILA_DE, catDe } from './materiales.js';
 import { MISION } from './partida.js';
 import { CASAS, casaMundo, firme, olvida } from './casas.js';
 import { DESP, dormido } from './dormidos.js';
+import { mata, tembleque } from './escondites.js';
 import { inventa } from './inventa.js';
 import { GENERAL, NUMEROS, PRUEBA } from './numeros.js';
 import { reparte } from './reparto.js';
@@ -21,7 +22,7 @@ const MG = 80,
   R = Math.round,
   PI = Math.PI,
   LEJOS = 160000; // LEJOS: para que las variantes de dibujo no salgan de numeros negativos
-/* Casillas nuevas. ▓ pared de casa, ▢ ventana entera, ▣ ventana rota, ▤ mueble o cosa baja, ▦ cosa alta, ▥ puerta cerrada, ✱ zarza que se cruza, █ lo que se cerro detras */
+/* Casillas nuevas. ▓ pared de casa, ▢ ventana entera, ▣ ventana rota, ▤ mueble o cosa baja, ▦ cosa alta, ▥ puerta cerrada, ✱ zarza que se cruza, ◉ tocon hueco, █ lo que se cerro detras */
 const az = (a, b = 0) => {
   const v = S(a * 127.1 + b * 311.7) * 43758.5453;
   return v - Math.floor(v);
@@ -42,7 +43,9 @@ const CARA = {
     caras: [
       [
         [['arbol3', 'seco2', 'seco4', 'seco5'], 7],
-        [MT, 7],
+        [MT, 5],
+        ['e_hojas', 1],
+        ['e_acebo', 1],
         ['tocon', 2],
         ['caido', 2],
         ['pie2', 1],
@@ -52,14 +55,18 @@ const CARA = {
       [
         ['ZARZA', 3],
         [ZZ, 4],
-        [MT, 6],
+        [MT, 4],
+        ['e_retama', 1],
+        ['e_acebo', 1],
         [['arbol3', 'seco5'], 3],
         ['mata5', 4],
         ['tocon', 1],
         ['caido', 1],
       ],
       [
-        [MT, 8],
+        [MT, 5],
+        ['e_hojas', 2],
+        ['e_retama', 1],
         ['mata5', 9],
         ['caido', 3],
         ['tocon', 4],
@@ -70,7 +77,9 @@ const CARA = {
         ['pie2', 5],
         ['pie1', 4],
         [['seco3', 'seco7', 'arbol3'], 4],
-        [MT, 5],
+        [MT, 3],
+        ['e_hojas', 1],
+        ['e_acebo', 1],
         ['mata5', 5],
         ['CERCA', 1],
         ['zarza3', 2],
@@ -86,7 +95,9 @@ const CARA = {
         ['zarza3', 8],
         ['zarza1', 3],
         ['zarza2', 3],
-        [MT, 7],
+        [MT, 4],
+        ['e_retama', 2],
+        ['e_acebo', 1],
         ['mata5', 3],
         ['tocon', 2],
         ['caido', 1],
@@ -96,7 +107,9 @@ const CARA = {
       [
         ['ZARZA', 3],
         [ZZ, 6],
-        [MT, 8],
+        [MT, 5],
+        ['e_retama', 1],
+        ['e_acebo', 2],
         ['mata5', 7],
         ['tocon', 2],
         ['caido', 1],
@@ -106,7 +119,9 @@ const CARA = {
         [ZZ, 7],
         ['pie1', 3],
         ['pie2', 3],
-        [MT, 5],
+        [MT, 3],
+        ['e_retama', 1],
+        ['e_acebo', 1],
         ['mata5', 4],
         ['seco2', 1],
       ],
@@ -410,7 +425,15 @@ class Sinfin {
         cara = this.C.caras[(Math.floor(az(this.sem, 7) * 4) + t) % this.C.caras.length],
         f = c.casa ? 0.55 : 1,
         W = new Set();
-      const L = reparte([...cara.map(([q, v]) => [q, Math.max(1, R(v * f))]), ['p_lena', Math.max(0, cu - sitios.length)]], rs, s);
+      const L = reparte(
+        [
+          ...cara.map(([q, v]) => [q, Math.max(1, R(v * f))]),
+          ['p_lena', Math.max(0, cu - sitios.length)],
+          ...(az(s, 33) * 100 < GENERAL.tocon ? [['e_tocon', 1]] : []),
+        ],
+        rs,
+        s,
+      );
       for (const o of L)
         for (const [q, [i, j]] of o.P.entries()) {
           const I = i0 + i,
@@ -441,17 +464,20 @@ class Sinfin {
             c.m.set(id, 'L');
             continue;
           } // el tronco lo pinta el juego: se puede cortar con el hacha
-          const v = /^mata[126]/.test(k)
-            ? 's'
-            : /^zarza/.test(k)
-              ? '✱'
-              : /^(arbol|seco)/.test(k)
-                ? '▦'
-                : /^(mata5|rastrojo|pie1)/.test(k)
-                  ? ''
-                  : '▤';
+          const v =
+            k === 'e_tocon'
+              ? '◉'
+              : /^(mata[126]|e_)/.test(k)
+                ? 's'
+                : /^zarza/.test(k)
+                  ? '✱'
+                  : /^(arbol|seco)/.test(k)
+                    ? '▦'
+                    : /^(mata5|rastrojo|pie1)/.test(k)
+                      ? ''
+                      : '▤';
           if (v) c.m.set(id, v);
-          c.ob.push({ k, i: I, j: J, dx: R((o.sem - 0.5) * 4), c: v });
+          c.ob.push({ k, i: I, j: J, dx: 's◉'.includes(v || '-') ? 0 : R((o.sem - 0.5) * 4), c: v });
         }
       if (W.size) c.esp = espesura(CO, FI, (i, j) => i >= 0 && j >= 0 && i < FI && j < CO && W.has(cl(i0 + i, j0 + j)), 1);
       // se puede cruzar de punta a punta y llegar a la salida y a todo lo que hay
@@ -677,6 +703,16 @@ class Sinfin {
     n.bum.forEach(mu);
     mu(n.vibra);
     mu(n.choque);
+    for (const q of [n.escon, n.sal])
+      if (q) {
+        mu(q);
+        mu(q.de);
+      }
+    n.vuela.forEach(mu);
+    n.sube.forEach((q) => {
+      q[0] += dj * T;
+      q[1] += di * T;
+    });
     n.hoyos = n.hoyos.map(([i, j]) => [i + di, j + dj]);
     n.polvo.forEach((o) => {
       o.x += dj * T;
@@ -692,6 +728,18 @@ class Sinfin {
     n.paredes = null;
   }
 
+  /* que planta hay en esa casilla */
+  quien(i, j) {
+    const a = i + this.i0,
+      b = j + this.j0,
+      c = this.ch.get(this.deT(a, b)),
+      h = c?.casa;
+    return (
+      c?.ob.find((o) => o.i === a && o.j === b && o.c === 's')?.k ||
+      h?.c.c.find((o) => o[1] === a - h.i && o[2] === b - h.j)?.[0] ||
+      'mata1'
+    );
+  }
   /* ---- reglas ---- */
   casaEn(i, j) {
     return this.ch.get(this.deT(i + this.i0, j + this.j0))?.casa;
@@ -799,11 +847,11 @@ class Sinfin {
     const [u, v] = this.cel(a + 1, tope(this.tra(z.i + this.i0, z.j + this.j0), 0, this.Anc - 1)),
       i = u - this.i0,
       j = v - this.j0;
-    if ((n.tapa(i, j) && n.en(i, j) !== '█') || n.zs.some((o) => o !== z && o.i === i && o.j === j)) return true;
+    if ((n.tapa(i, j) && n.en(i, j) !== '█') || n.en(i, j) === '◉' || n.zs.some((o) => o !== z && o.i === i && o.j === j)) return true;
     if (++z.p % 4 === 0) return true;
     z.i = i;
     z.j = j;
-    if (i === n.yo.i && j === n.yo.j && !n.dev.invencible) n.fin = 'pillado';
+    if (i === n.yo.i && j === n.yo.j && n.en(i, j) !== '◉' && !n.dev.invencible) n.fin = 'pillado';
     return true;
   }
   /* un zombi se topa con una puerta cerrada: un turno para llegar y otro para romperla */
@@ -978,8 +1026,10 @@ class Sinfin {
               ? S((((t + o.i * 2310 + o.j * 1370) % 6200) / 2000) * PI * 4) * 1.4
               : 0)
           : 0;
+        const te = 's◉'.includes(o.c || '-') && tembleque(n, o.i - ia, o.j - this.j0, t);
         if (o.k)
-          mete(o.i + ('s✱'.includes(o.c || '-') ? 0.3 : 0), () => {
+          mete(o.i + ('s✱◉'.includes(o.c || '-') ? 0.3 : 0), () => {
+            if (te) return mata(g, o.k, x + 8, y + 16, te[0], te[1]);
             if (o.c === '▦' && n.yo.i + ia < o.i && n.yo.i + ia > o.i - 3 && Math.abs(n.yo.j + this.j0 - o.j) < 2) g.globalAlpha = 0.55;
             if (w) flota(g, cosa(o.k), w, x - 8 + o.dx, y - 23);
             else g.drawImage(cosa(o.k), x - 8 + o.dx, y - 23);

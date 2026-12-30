@@ -56,6 +56,7 @@ button {
 }
 /* mando debajo; en pantallas anchas, al lado */
 .app {
+  --cab: 56px;
   position: relative;
   height: 100dvh;
   padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
@@ -1404,4 +1405,193 @@ button.hueq {
   width: 46px;
   min-width: 46px;
   padding: 0;
+}
+
+/* ajustes */
+.rueda-aj {
+  position: relative;
+  flex: none;
+  width: var(--cab);
+  height: var(--cab);
+  padding: 0;
+  background: #14180a;
+  clip-path: var(--px);
+  cursor: pointer;
+}
+.rueda-aj:active {
+  translate: 0 2px;
+}
+.rueda-aj canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 37px;
+  height: 37px;
+}
+.pansg {
+  animation: aj-entra 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pansg.sale {
+  animation: aj-sale 0.19s ease-in forwards;
+}
+@keyframes aj-entra {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+}
+@keyframes aj-sale {
+  to {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+}
+.ajcab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ajcab h2 {
+  font-size: 24px;
+}
+.ajcab button {
+  min-height: 44px;
+  padding: 0 0 0 16px;
+  font-size: 14px;
+  color: #a9b181;
+}
+.ajt {
+  font-size: 17px;
+  font-weight: 700;
+}
+.tres {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.tres button {
+  min-height: 66px;
+  padding: 6px 2px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  background: #2a3114;
+  color: #cfd6a8;
+  clip-path: var(--px);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.tres button:active {
+  translate: 0 2px;
+}
+.tres svg {
+  width: auto;
+}
+.tres .h {
+  fill: #12150a;
+}
+.tres [aria-pressed="true"] {
+  background: #c8f53c;
+  color: #14180a;
+}
+.tres [aria-pressed="true"] .h {
+  fill: #c8f53c;
+}
+.tres.acc {
+  margin-top: 12px;
+}
+.tres.acc button {
+  min-height: 76px;
+  background: #3a4319;
+  color: #f3f6df;
+}
+.tres.acc svg {
+  color: #c8f53c;
+}
+.tres.acc .rojo {
+  color: #ff9a7d;
+}
+.tres.acc .rojo svg {
+  color: #ff7a5c;
+}
+.tres.acc .seguro,
+.tres.acc .seguro svg {
+  background: #7d2f29;
+  color: #fff;
+}
+.sgf > svg {
+  flex: none;
+  width: 26px;
+  color: #c8f53c;
+}
+.sgf > svg + span {
+  flex: 1;
+}
+[data-pan="op"] .sgb {
+  margin-top: 8px;
+}
+[data-pan="op"] {
+  padding: 6px 0 12px;
+}
+/* el mando, a tu gusto: solo cuando va debajo del juego */
+@media (max-width: 559px), (max-width: 819px) and (orientation: portrait) {
+  .app {
+    --cab: 50px;
+  }
+  .cabecera {
+    height: 62px;
+  }
+  .mando {
+    padding: 12px 0 24px;
+  }
+  .rueda {
+    width: 188px;
+    height: 188px;
+  }
+  .app[data-mando="grande"] {
+    --cab: 56px;
+  }
+  .app[data-mando="grande"] .cabecera {
+    height: 72px;
+  }
+  .app[data-mando="grande"] .mando {
+    padding: 14px 0 26px;
+  }
+  .app[data-mando="grande"] .rueda {
+    width: 228px;
+    height: 228px;
+  }
+  .app[data-mando="pequeno"] {
+    --cab: 46px;
+  }
+  .app[data-mando="pequeno"] .cabecera {
+    height: 58px;
+  }
+  .app[data-mando="pequeno"] .mando {
+    padding: 8px 0 18px;
+  }
+  .app[data-mando="pequeno"] .rueda {
+    width: 164px;
+    height: 164px;
+  }
+}
+@media (min-width: 820px), (orientation: landscape) and (min-width: 560px) {
+  .solo-movil {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pansg,
+  .pansg.sale {
+    animation: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .rueda {
+    width: 184px;
+    height: 184px;
+  }
 }

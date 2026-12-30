@@ -18,6 +18,7 @@ import {
   puedeH,
   sigue_,
 } from './partida.js';
+import { pintaIcono, ponMando } from './ajustes.js';
 import { PRUEBA } from './numeros.js';
 import { MAPAS, diario, nodoHtml, pieza, probador, tablon, taller } from './paneles.js';
 import { MPEQ, dibDe } from './materiales.js';
@@ -127,12 +128,26 @@ let ultZ = null;
 let rep = 0;
 let des = null;
 const abre = (z, k) => {
-  const s = z.querySelector('.pansg');
-  if (s) {
-    s.hidden = !k;
+  const s = z.querySelector('.pansg'),
+    b = z.querySelector('[data-hz="abre"]');
+  if (!s) return;
+  z._aj = k === 'op' || k === 'dev';
+  b.setAttribute('aria-expanded', z._aj);
+  b.setAttribute('aria-label', z._aj ? 'Cerrar ajustes' : 'Ajustes');
+  clearTimeout(s._t);
+  if (k) {
+    s.classList.remove('sale');
+    s.hidden = false;
     z.querySelectorAll('[data-pan]').forEach((e) => {
       e.hidden = e.dataset.pan !== k;
     });
+  } else if (!s.hidden) {
+    // se va suave y luego se quita
+    s.classList.add('sale');
+    s._t = setTimeout(() => {
+      s.hidden = true;
+      s.classList.remove('sale');
+    }, 190);
   }
 };
 /* Paneles de los edificios */
@@ -470,7 +485,7 @@ function pulsa(b, z) {
     !n.guia.vale(h0)
   )
     return;
-  if (n.preg && !['abre', 'cierra', 'otra', 'ver', 'dev'].includes(b.dataset.hz) && !b.dataset.sw) return;
+  if (n.preg && !['abre', 'cierra', 'otra', 'ver', 'dev'].includes(b.dataset.hz) && !b.dataset.sw && !b.dataset.tam) return;
   if (b.dataset.m) {
     n.corre = null;
     return n.juega(...b.dataset.m.split(',').map(Number));
@@ -501,12 +516,15 @@ function pulsa(b, z) {
     return abreMapa(z);
   }
   if (h === 'otra' && !b._ya) {
-    const x = b.textContent;
+    const e = b.querySelector('span') || b,
+      x = e.textContent;
     b._ya = 1;
-    b.textContent = 'Se borra todo. ¿Seguro?';
+    b.classList.add('seguro');
+    e.textContent = '¿Borrar todo?';
     setTimeout(() => {
       b._ya = 0;
-      b.textContent = x;
+      b.classList.remove('seguro');
+      e.textContent = x;
     }, 3000);
     return;
   }
@@ -526,7 +544,8 @@ function pulsa(b, z) {
     n.va('claro');
     return abrePortada(n, 'nueva');
   }
-  if (h === 'abre') abre(z, 'op');
+  if (h === 'abre') return abre(z, z._aj ? '' : 'op');
+  if (b.dataset.tam) return ponMando(z, b.dataset.tam);
   if (h === 'cierra') abre(z, '');
   if (h === 'dev') abre(z, 'dev');
   if (h === 'num') {
@@ -536,7 +555,7 @@ function pulsa(b, z) {
   }
   if (h === 'ver') {
     z._v = (z._v || 0) + 1;
-    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.6';
+    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.7';
     if (z._v >= 5) {
       const e = z.querySelector('[data-hz="dev"]');
       e.hidden = false;
@@ -777,6 +796,7 @@ function bucle(t) {
   const dt = Math.min(50, t - antes);
   if (dt < 14) return;
   antes = t;
+  document.querySelectorAll('canvas[data-ico]').forEach((c) => pintaIcono(c, c.closest('[data-sg]')._aj, dt));
   pintaPortada(t);
   ajusta();
   for (const c of document.querySelectorAll('canvas[data-nivel]')) {
@@ -868,6 +888,7 @@ function bucle(t) {
   });
 }
 {
+  ponMando(document.querySelector('[data-sg]'));
   const n = de(document.querySelector('canvas[data-nivel]')),
     pt = n.pt;
   abrePortada(n, pt.guia || pt.sal || Object.keys(pt.hecho).length ? 'guardada' : 'nueva');

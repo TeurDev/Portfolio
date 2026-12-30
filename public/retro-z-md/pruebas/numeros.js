@@ -9,6 +9,7 @@ const GENERAL = {
   buenoTope: 80,
   ancho: 50, // % de mapas a lo ancho; el resto, a lo largo
   aMano: 10, // % de casas hechas a mano
+  tocon: 10, // % de tramos con un tocon hueco
   dormido: 25, // % de casas con alguien dormido (una de cada cuatro)
   oye: { zarza: 3, puerta: 2, rompe: 4, tropiezo: 4 }, // a cuantas casillas se oye
 };

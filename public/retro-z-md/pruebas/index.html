@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#7d8c42" />
+    <!-- añadido a la pantalla de inicio se abre como una app, sin las barras del navegador -->
+    <link rel="manifest" href="app.json" />
+    <link rel="apple-touch-icon" href="icono-180.png" />
+    <link rel="icon" href="icono-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Retro Z-MD" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="stylesheet" href="pruebas.css" />
     <script src="../dibujos.js" defer></script>
     <script type="module" src="mando.js"></script>
@@ -17,7 +25,7 @@
         <div
           data-ojo="0"
           style="
-            height: 56px;
+            height: var(--cab);
             flex: 1;
             margin-right: 8px;
             padding: 0 18px;
@@ -59,17 +67,8 @@
             <rect x="7" y="5" width="1" height="1" fill="currentColor"></rect></svg
           ><span data-ojotxt>Escondido</span>
         </div>
-        <button
-          data-hz="abre"
-          aria-label="Ajustes"
-          style="width: 56px; height: 56px; background: #14180a; color: #f3f6df; clip-path: var(--px); display: grid; place-items: center"
-        >
-          <svg width="26" height="26" viewBox="0 0 14 14" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
-            <path
-              fill-rule="evenodd"
-              d="M5 0h4v2h1V1h2v1h1v2h-1v1h2v4h-2v1h1v2h-1v1h-2v-1H9v2H5v-2H4v1H2v-1H1v-2h1V9H0V5h2V4H1V2h1V1h2v1h1zM5 5v4h4V5z"
-            />
-          </svg>
+        <button class="rueda-aj" data-hz="abre" aria-label="Ajustes" aria-expanded="false">
+          <canvas data-ico aria-hidden="true"></canvas>
         </button>
       </div>
       <div class="tablero">
@@ -176,34 +175,245 @@
         </div>
         <div class="sgp pansg" hidden>
           <div data-pan="op" class="panel" hidden>
-            <h2 style="margin-bottom: 8px; font-size: 24px">Opciones</h2>
-            <div class="sgf">
-              <span>Temblor en las explosiones</span
-              ><button class="sgi" role="switch" aria-label="Temblor en las explosiones" data-sw="temblor" aria-checked="true"></button>
+            <div class="ajcab">
+              <h2>Ajustes</h2>
+              <button data-hz="ver">Versión 3.7</button>
+            </div>
+            <div class="solo-movil">
+              <p class="ajt">Tamaño del mando</p>
+              <div class="tres">
+                <button data-tam="grande" aria-pressed="false">
+                  <svg width="17" height="27" viewBox="0 0 11 18" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect width="11" height="18" fill="currentColor" />
+                    <rect x="1" y="1" width="9" height="7" class="h" />
+                    <rect x="1" y="9" width="8" height="7" class="h" /></svg
+                  >Grande</button
+                ><button data-tam="mediano" aria-pressed="false">
+                  <svg width="17" height="27" viewBox="0 0 11 18" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect width="11" height="18" fill="currentColor" />
+                    <rect x="1" y="1" width="9" height="9" class="h" />
+                    <rect x="2" y="11" width="6" height="5" class="h" /></svg
+                  >Mediano</button
+                ><button data-tam="pequeno" aria-pressed="false">
+                  <svg width="17" height="27" viewBox="0 0 11 18" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect width="11" height="18" fill="currentColor" />
+                    <rect x="1" y="1" width="9" height="11" class="h" />
+                    <rect x="3" y="13" width="4" height="3" class="h" /></svg
+                  >Pequeño
+                </button>
+              </div>
             </div>
             <div class="sgf">
-              <span>Modo fácil<small>Si pierdes, conservas la mitad</small></span
+              <svg width="27" height="24" viewBox="0 0 9 8" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="1" y="0" width="1" height="1" />
+                <rect x="2" y="0" width="1" height="1" />
+                <rect x="6" y="0" width="1" height="1" />
+                <rect x="7" y="0" width="1" height="1" />
+                <rect x="0" y="1" width="1" height="1" />
+                <rect x="1" y="1" width="1" height="1" />
+                <rect x="2" y="1" width="1" height="1" />
+                <rect x="3" y="1" width="1" height="1" />
+                <rect x="5" y="1" width="1" height="1" />
+                <rect x="6" y="1" width="1" height="1" />
+                <rect x="7" y="1" width="1" height="1" />
+                <rect x="8" y="1" width="1" height="1" />
+                <rect x="0" y="2" width="1" height="1" />
+                <rect x="1" y="2" width="1" height="1" />
+                <rect x="2" y="2" width="1" height="1" />
+                <rect x="3" y="2" width="1" height="1" />
+                <rect x="4" y="2" width="1" height="1" />
+                <rect x="5" y="2" width="1" height="1" />
+                <rect x="6" y="2" width="1" height="1" />
+                <rect x="7" y="2" width="1" height="1" />
+                <rect x="8" y="2" width="1" height="1" />
+                <rect x="0" y="3" width="1" height="1" />
+                <rect x="1" y="3" width="1" height="1" />
+                <rect x="2" y="3" width="1" height="1" />
+                <rect x="3" y="3" width="1" height="1" />
+                <rect x="4" y="3" width="1" height="1" />
+                <rect x="5" y="3" width="1" height="1" />
+                <rect x="6" y="3" width="1" height="1" />
+                <rect x="7" y="3" width="1" height="1" />
+                <rect x="8" y="3" width="1" height="1" />
+                <rect x="1" y="4" width="1" height="1" />
+                <rect x="2" y="4" width="1" height="1" />
+                <rect x="3" y="4" width="1" height="1" />
+                <rect x="4" y="4" width="1" height="1" />
+                <rect x="5" y="4" width="1" height="1" />
+                <rect x="6" y="4" width="1" height="1" />
+                <rect x="7" y="4" width="1" height="1" />
+                <rect x="2" y="5" width="1" height="1" />
+                <rect x="3" y="5" width="1" height="1" />
+                <rect x="4" y="5" width="1" height="1" />
+                <rect x="5" y="5" width="1" height="1" />
+                <rect x="6" y="5" width="1" height="1" />
+                <rect x="3" y="6" width="1" height="1" />
+                <rect x="4" y="6" width="1" height="1" />
+                <rect x="5" y="6" width="1" height="1" />
+                <rect x="4" y="7" width="1" height="1" /></svg
+              ><span>Modo fácil<small>Si pierdes, conservas la mitad</small></span
               ><button class="sgi" role="switch" aria-label="Modo fácil" data-sw="facil" aria-checked="false"></button>
             </div>
-            <div style="display: grid; gap: 10px; margin-top: 18px">
-              <button class="sgb v" data-hz="cierra">Continuar</button><button class="sgb" data-hz="ayuda">Ayuda</button
-              ><button class="sgb" data-hz="cine">Ver el principio</button><button class="sgb" data-hz="otra">Empezar de nuevo</button
-              ><button class="sgb" data-hz="dev" hidden>Desarrollo</button>
+            <div class="sgf">
+              <svg width="27" height="21" viewBox="0 0 9 7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="2" y="0" width="1" height="1" />
+                <rect x="6" y="0" width="1" height="1" />
+                <rect x="1" y="1" width="1" height="1" />
+                <rect x="4" y="1" width="1" height="1" />
+                <rect x="7" y="1" width="1" height="1" />
+                <rect x="0" y="2" width="1" height="1" />
+                <rect x="3" y="2" width="1" height="1" />
+                <rect x="4" y="2" width="1" height="1" />
+                <rect x="5" y="2" width="1" height="1" />
+                <rect x="8" y="2" width="1" height="1" />
+                <rect x="0" y="3" width="1" height="1" />
+                <rect x="2" y="3" width="1" height="1" />
+                <rect x="3" y="3" width="1" height="1" />
+                <rect x="4" y="3" width="1" height="1" />
+                <rect x="5" y="3" width="1" height="1" />
+                <rect x="6" y="3" width="1" height="1" />
+                <rect x="8" y="3" width="1" height="1" />
+                <rect x="0" y="4" width="1" height="1" />
+                <rect x="3" y="4" width="1" height="1" />
+                <rect x="4" y="4" width="1" height="1" />
+                <rect x="5" y="4" width="1" height="1" />
+                <rect x="8" y="4" width="1" height="1" />
+                <rect x="1" y="5" width="1" height="1" />
+                <rect x="4" y="5" width="1" height="1" />
+                <rect x="7" y="5" width="1" height="1" />
+                <rect x="2" y="6" width="1" height="1" />
+                <rect x="6" y="6" width="1" height="1" /></svg
+              ><span>Temblor en las explosiones</span
+              ><button class="sgi" role="switch" aria-label="Temblor en las explosiones" data-sw="temblor" aria-checked="true"></button>
             </div>
-            <button
-              data-hz="ver"
-              style="
-                display: block;
-                margin: 10px auto 0;
-                min-height: 44px;
-                padding: 0 16px;
-                background: none;
-                color: #a9b181;
-                font-size: 14px;
-              "
-            >
-              Versión 3.6
-            </button>
+            <div class="tres acc">
+              <button data-hz="ayuda">
+                <svg width="21" height="27" viewBox="0 0 7 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+                  <rect x="1" y="0" width="1" height="1" />
+                  <rect x="2" y="0" width="1" height="1" />
+                  <rect x="3" y="0" width="1" height="1" />
+                  <rect x="4" y="0" width="1" height="1" />
+                  <rect x="5" y="0" width="1" height="1" />
+                  <rect x="0" y="1" width="1" height="1" />
+                  <rect x="1" y="1" width="1" height="1" />
+                  <rect x="5" y="1" width="1" height="1" />
+                  <rect x="6" y="1" width="1" height="1" />
+                  <rect x="0" y="2" width="1" height="1" />
+                  <rect x="1" y="2" width="1" height="1" />
+                  <rect x="5" y="2" width="1" height="1" />
+                  <rect x="6" y="2" width="1" height="1" />
+                  <rect x="4" y="3" width="1" height="1" />
+                  <rect x="5" y="3" width="1" height="1" />
+                  <rect x="3" y="4" width="1" height="1" />
+                  <rect x="4" y="4" width="1" height="1" />
+                  <rect x="3" y="5" width="1" height="1" />
+                  <rect x="4" y="5" width="1" height="1" />
+                  <rect x="3" y="7" width="1" height="1" />
+                  <rect x="4" y="7" width="1" height="1" />
+                  <rect x="3" y="8" width="1" height="1" />
+                  <rect x="4" y="8" width="1" height="1" /></svg
+                ><span>Ayuda</span></button
+              ><button data-hz="cine">
+                <svg width="27" height="27" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+                  <rect x="0" y="0" width="1" height="1" />
+                  <rect x="1" y="0" width="1" height="1" />
+                  <rect x="2" y="0" width="1" height="1" />
+                  <rect x="3" y="0" width="1" height="1" />
+                  <rect x="4" y="0" width="1" height="1" />
+                  <rect x="5" y="0" width="1" height="1" />
+                  <rect x="6" y="0" width="1" height="1" />
+                  <rect x="7" y="0" width="1" height="1" />
+                  <rect x="8" y="0" width="1" height="1" />
+                  <rect x="0" y="1" width="1" height="1" />
+                  <rect x="2" y="1" width="1" height="1" />
+                  <rect x="4" y="1" width="1" height="1" />
+                  <rect x="6" y="1" width="1" height="1" />
+                  <rect x="8" y="1" width="1" height="1" />
+                  <rect x="0" y="2" width="1" height="1" />
+                  <rect x="1" y="2" width="1" height="1" />
+                  <rect x="2" y="2" width="1" height="1" />
+                  <rect x="3" y="2" width="1" height="1" />
+                  <rect x="4" y="2" width="1" height="1" />
+                  <rect x="5" y="2" width="1" height="1" />
+                  <rect x="6" y="2" width="1" height="1" />
+                  <rect x="7" y="2" width="1" height="1" />
+                  <rect x="8" y="2" width="1" height="1" />
+                  <rect x="0" y="3" width="1" height="1" />
+                  <rect x="3" y="3" width="1" height="1" />
+                  <rect x="8" y="3" width="1" height="1" />
+                  <rect x="0" y="4" width="1" height="1" />
+                  <rect x="3" y="4" width="1" height="1" />
+                  <rect x="4" y="4" width="1" height="1" />
+                  <rect x="8" y="4" width="1" height="1" />
+                  <rect x="0" y="5" width="1" height="1" />
+                  <rect x="3" y="5" width="1" height="1" />
+                  <rect x="4" y="5" width="1" height="1" />
+                  <rect x="5" y="5" width="1" height="1" />
+                  <rect x="8" y="5" width="1" height="1" />
+                  <rect x="0" y="6" width="1" height="1" />
+                  <rect x="3" y="6" width="1" height="1" />
+                  <rect x="4" y="6" width="1" height="1" />
+                  <rect x="8" y="6" width="1" height="1" />
+                  <rect x="0" y="7" width="1" height="1" />
+                  <rect x="3" y="7" width="1" height="1" />
+                  <rect x="8" y="7" width="1" height="1" />
+                  <rect x="0" y="8" width="1" height="1" />
+                  <rect x="1" y="8" width="1" height="1" />
+                  <rect x="2" y="8" width="1" height="1" />
+                  <rect x="3" y="8" width="1" height="1" />
+                  <rect x="4" y="8" width="1" height="1" />
+                  <rect x="5" y="8" width="1" height="1" />
+                  <rect x="6" y="8" width="1" height="1" />
+                  <rect x="7" y="8" width="1" height="1" />
+                  <rect x="8" y="8" width="1" height="1" /></svg
+                ><span>Ver el principio</span></button
+              ><button class="rojo" data-hz="otra">
+                <svg width="27" height="27" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+                  <rect x="2" y="0" width="1" height="1" />
+                  <rect x="3" y="0" width="1" height="1" />
+                  <rect x="4" y="0" width="1" height="1" />
+                  <rect x="5" y="0" width="1" height="1" />
+                  <rect x="7" y="0" width="1" height="1" />
+                  <rect x="1" y="1" width="1" height="1" />
+                  <rect x="2" y="1" width="1" height="1" />
+                  <rect x="5" y="1" width="1" height="1" />
+                  <rect x="6" y="1" width="1" height="1" />
+                  <rect x="7" y="1" width="1" height="1" />
+                  <rect x="8" y="1" width="1" height="1" />
+                  <rect x="0" y="2" width="1" height="1" />
+                  <rect x="1" y="2" width="1" height="1" />
+                  <rect x="6" y="2" width="1" height="1" />
+                  <rect x="7" y="2" width="1" height="1" />
+                  <rect x="8" y="2" width="1" height="1" />
+                  <rect x="0" y="3" width="1" height="1" />
+                  <rect x="1" y="3" width="1" height="1" />
+                  <rect x="5" y="3" width="1" height="1" />
+                  <rect x="6" y="3" width="1" height="1" />
+                  <rect x="7" y="3" width="1" height="1" />
+                  <rect x="8" y="3" width="1" height="1" />
+                  <rect x="0" y="4" width="1" height="1" />
+                  <rect x="1" y="4" width="1" height="1" />
+                  <rect x="0" y="5" width="1" height="1" />
+                  <rect x="1" y="5" width="1" height="1" />
+                  <rect x="7" y="5" width="1" height="1" />
+                  <rect x="8" y="5" width="1" height="1" />
+                  <rect x="0" y="6" width="1" height="1" />
+                  <rect x="1" y="6" width="1" height="1" />
+                  <rect x="7" y="6" width="1" height="1" />
+                  <rect x="8" y="6" width="1" height="1" />
+                  <rect x="1" y="7" width="1" height="1" />
+                  <rect x="2" y="7" width="1" height="1" />
+                  <rect x="6" y="7" width="1" height="1" />
+                  <rect x="7" y="7" width="1" height="1" />
+                  <rect x="2" y="8" width="1" height="1" />
+                  <rect x="3" y="8" width="1" height="1" />
+                  <rect x="4" y="8" width="1" height="1" />
+                  <rect x="5" y="8" width="1" height="1" />
+                  <rect x="6" y="8" width="1" height="1" /></svg
+                ><span>Empezar de nuevo</span>
+              </button>
+            </div>
+            <button class="sgb" data-hz="dev" hidden>Desarrollo</button>
           </div>
           <div data-pan="dev" class="panel" hidden>
             <h2 style="margin-bottom: 8px; font-size: 24px">Desarrollo</h2>
@@ -247,7 +457,6 @@
               <button class="sgb" data-hz="zmas">Más zombis</button><button class="sgb" data-hz="mmas">Más material</button
               ><button class="sgb" data-hz="fin">Ir a la salida</button><button class="sgb" data-hz="otra">Reiniciar</button>
             </div>
-            <div style="margin-top: 10px"><button class="sgb v" data-hz="cierra">Volver al juego</button></div>
           </div>
           <div data-pan="casa" class="panel" hidden style="text-align: center">
             <h2 style="font-size: 28px">¿Volver a casa?</h2>
