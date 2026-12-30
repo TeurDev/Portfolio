@@ -3,7 +3,7 @@ import { K, PI, S, azar, eli, lienzo, rs, tope } from './base.js';
 import { muneco, puesto } from './personaje.js';
 import { bolsaDe } from './partida.js';
 import { oye, suena } from './sonido.js';
-import { ALTO, FIN, W, banda, cuadro, prepara } from './cine.js';
+import { ALTO, FIN, W, banda, cuadro, estira, prepara } from './cine.js';
 
 const R = Math.round;
 /* ---- la noche de lado, como en la portada del clasico ---- */
@@ -292,8 +292,8 @@ function pinta(t) {
   const dt = antes ? Math.min(0.1, (t - antes) / 1000) : 0;
   antes = t;
   if (modo === 'guardada') {
-    const A = innerWidth,
-      B = innerHeight,
+    const A = P.clientWidth,
+      B = P.clientHeight,
       z = Math.max(2, R(B / 255), Math.ceil(A / 320)),
       w = Math.ceil(A / z),
       h = Math.ceil(B / z);
@@ -313,7 +313,11 @@ function pinta(t) {
     }
     return;
   }
-  mide(W, ALTO, '');
+  const A = P.clientWidth,
+    B = P.clientHeight;
+  estira(Math.ceil((W * B) / A));
+  // en vertical llena la pantalla; en ancho, entera y centrada
+  mide(W, ALTO, B / A > 310 / W ? `width: ${A}px; height: ${(A * ALTO) / W}px;` : '');
   if (modo === 'nueva') {
     vivo += dt;
     return cuadro(cv, 0.8, vivo);

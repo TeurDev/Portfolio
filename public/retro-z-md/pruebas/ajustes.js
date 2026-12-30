@@ -84,4 +84,22 @@ function ponMando(z, k) {
   z.querySelectorAll('[data-tam]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tam === k));
 }
 
+/* Como app, el iPhone descuenta la barra de la hora aunque el juego ya pinte debajo de ella, y sobra un hueco abajo. La pantalla de verdad es la del aparato */
+function ajustaAlto() {
+  const e = document.documentElement,
+    dePie = innerHeight > innerWidth,
+    a = Math.min(screen.width, screen.height),
+    b = Math.max(screen.width, screen.height),
+    real = dePie ? b : a,
+    falta = real - innerHeight;
+  e.classList.toggle('instalada', navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
+  // solo si ocupa la pantalla a lo ancho y lo que falta es del tamano de esa barra
+  if (navigator.standalone === true && innerWidth === (dePie ? a : b) && falta > 0 && falta < 100)
+    e.style.setProperty('--alto', real + 'px');
+  else e.style.removeProperty('--alto');
+}
+ajustaAlto();
+addEventListener('resize', ajustaAlto);
+addEventListener('pageshow', ajustaAlto);
+
 export { pintaIcono, ponMando };

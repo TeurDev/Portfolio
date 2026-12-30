@@ -7,11 +7,14 @@ import { lobo } from './ambiente.js';
 const R = Math.round,
   C = Math.cos,
   W = 195,
-  H = 422,
-  ALTO = 310,
+  H = 460,
+  BASE = 310,
   K = '#0b0e0a';
 /* lo que lleva viva la pantalla de inicio: mueve nubes y lluvia sin que avance la historia */
 let VIVO = 0;
+/* lo que se ve de alto: en un movil alargado la camara ensena mas bosque, y asi no quedan franjas */
+let ALTO = BASE;
+const estira = (h) => (ALTO = R(tope(h, BASE, H - 8)));
 const sua = (q) => {
   q = tope(q);
   return q * q * (3 - 2 * q);
@@ -379,6 +382,7 @@ const lejos = (k, c) =>
 function cielo2(g, t, HZ, mx, my, estrella) {
   g.save();
   g.translate(0, HZ - 330);
+  rs(g, '#080f1a', [[0, -200, W, 201]]);
   noche(g, W, 340, t, mx, my, 36);
   if (estrella) {
     const q = tr(t, 0.35, 0.95);
@@ -931,9 +935,14 @@ function bosqueB(g, t, ui = 0, capa = false) {
     z2 = t > 12.6 && t < 17.15,
     cielo_ = t < 2.7,
     HZ = HZB;
-  let cy = Math.min(BH - ALTO, y - 176 + 44 * (sua(tr(t, 17.4, 18.1)) * (1 - sua(tr(t, 20.2, 21)))));
-  if (t < 4.6) cy = mez(mez(HZ - 330, 1082, sua(tr(t, 0.5, 2.3))), cy, sua(tr(t, 3, 4.6)));
-  if (t > 22.7) cy = Math.max(mez(-6, -7, 0), mez(y - 176, y - 212, sua(tr(t, 22.7, 27))));
+  let cy = Math.min(BH - ALTO, y - 176 - (ALTO - BASE) / 2 + 44 * (sua(tr(t, 17.4, 18.1)) * (1 - sua(tr(t, 20.2, 21)))));
+  if (t < 4.6)
+    cy = mez(
+      mez(HZ - 330 - (ALTO - BASE) * 0.7, Math.min(BH - ALTO, 1082 - (ALTO - BASE) / 2), sua(tr(t, 0.5, 2.3))),
+      cy,
+      sua(tr(t, 3, 4.6)),
+    );
+  if (t > 22.7) cy = Math.max(mez(-6, -7, 0), mez(y - 176, y - 212, sua(tr(t, 22.7, 27))) - (ALTO - BASE) / 2);
   if (t > 27) cy = Math.max(-6, cy);
   cy = R(cy);
   if (ui) cy = Math.min(cy, -6);
@@ -1308,7 +1317,7 @@ EV.sort((a, b) => a[0] - b[0]);
 function cuadro(c, t, vivo = 0) {
   const g = c.getContext('2d'),
     traje = puesto.traje;
-  if (c.width !== W) {
+  if (c.width !== W || c.height !== ALTO) {
     c.width = W;
     c.height = ALTO;
   }
@@ -1369,4 +1378,4 @@ function banda(audio) {
   };
 }
 
-export { ALTO, FIN, W, banda, cuadro, prepara };
+export { ALTO, FIN, estira, W, banda, cuadro, prepara };

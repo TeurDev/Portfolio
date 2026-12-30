@@ -42,9 +42,13 @@
   font-display: swap;
   src: url(../fuentes/unbounded-800.woff2) format("woff2");
 }
+html {
+  /* la pantalla entera; en la app del iPhone la corrige ajustes.js */
+  --alto: 100dvh;
+}
 html,
 body {
-  height: 100%;
+  height: var(--alto);
   margin: 0;
   overflow: hidden;
   background: #7d8c42;
@@ -58,7 +62,7 @@ button {
 .app {
   --cab: 56px;
   position: relative;
-  height: 100dvh;
+  height: var(--alto);
   padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
   display: flex;
   flex-direction: column;
@@ -1282,7 +1286,8 @@ button.hueq {
 /* la pantalla de inicio, por encima de todo */
 .portada {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  height: var(--alto);
   z-index: 20;
   overflow: hidden;
   background: #0b0e0a;
@@ -1302,7 +1307,7 @@ button.hueq {
   left: 50%;
   top: 50%;
   translate: -50% -50%;
-  width: min(100vw, 62.9dvh);
+  width: min(100vw, var(--alto) * 0.629);
   aspect-ratio: 195 / 310;
   image-rendering: pixelated;
 }
@@ -1311,7 +1316,7 @@ button.hueq {
 }
 .portada h1 {
   position: absolute;
-  inset: calc(env(safe-area-inset-top) + 4.5dvh) 0 auto;
+  inset: calc(env(safe-area-inset-top) + var(--alto) * 0.045) 0 auto;
   margin: 0;
   font:
     800 min(40px, 10.4vw) / 1 Unbounded,
@@ -1342,14 +1347,14 @@ button.hueq {
 .portada span {
   position: absolute;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + 5dvh);
+  bottom: calc(env(safe-area-inset-bottom) + var(--alto) * 0.05);
   translate: -50%;
   white-space: nowrap;
   animation: late 1.5s steps(2, jump-none) infinite;
 }
 .portada.guardada span {
   bottom: auto;
-  top: calc(env(safe-area-inset-top) + 4.5dvh + 62px);
+  top: calc(env(safe-area-inset-top) + var(--alto) * 0.045 + 62px);
 }
 .portada.cine span {
   font-size: 15px;
@@ -1593,5 +1598,12 @@ button.hueq {
   .rueda {
     width: 184px;
     height: 184px;
+  }
+}
+
+/* como app ya deja sitio la raya de abajo: el resto, para el juego */
+@media (max-width: 559px), (max-width: 819px) and (orientation: portrait) {
+  .instalada .app .mando {
+    padding-bottom: 6px;
   }
 }
