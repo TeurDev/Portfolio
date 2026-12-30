@@ -87,19 +87,22 @@ function ponMando(z, k) {
 /* Como app, el iPhone descuenta la barra de la hora aunque el juego ya pinte debajo de ella, y sobra un hueco abajo. La pantalla de verdad es la del aparato */
 function ajustaAlto() {
   const e = document.documentElement,
-    dePie = innerHeight > innerWidth,
+    dePie = matchMedia('(orientation: portrait)').matches,
     a = Math.min(screen.width, screen.height),
     b = Math.max(screen.width, screen.height),
-    real = dePie ? b : a,
-    falta = real - innerHeight;
+    ancho = dePie ? a : b,
+    alto = (dePie ? b : a) + 'px';
   e.classList.toggle('instalada', navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
-  // solo si ocupa la pantalla a lo ancho y lo que falta es del tamano de esa barra
-  if (navigator.standalone === true && innerWidth === (dePie ? a : b) && falta > 0 && falta < 100)
-    e.style.setProperty('--alto', real + 'px');
-  else e.style.removeProperty('--alto');
+  // si ocupa todo el ancho, ocupa la pantalla entera: no hay que fiarse del alto que diga
+  if (navigator.standalone === true && Math.abs(innerWidth - ancho) < 2) {
+    if (e.style.getPropertyValue('--alto') !== alto) e.style.setProperty('--alto', alto);
+    if (scrollY) scrollTo(0, 0);
+  } else e.style.removeProperty('--alto');
 }
+/* al girar, el iPhone avisa antes de tener las medidas buenas: se vuelve a mirar un poco despues */
+const mira = () => [0, 80, 300, 700, 1500].forEach((d) => setTimeout(ajustaAlto, d));
 ajustaAlto();
-addEventListener('resize', ajustaAlto);
-addEventListener('pageshow', ajustaAlto);
+for (const k of ['resize', 'orientationchange', 'pageshow']) addEventListener(k, mira);
+document.addEventListener('visibilitychange', mira);
 
 export { pintaIcono, ponMando };

@@ -555,7 +555,7 @@ function pulsa(b, z) {
   }
   if (h === 'ver') {
     z._v = (z._v || 0) + 1;
-    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.7.1';
+    b.textContent = z._v >= 5 ? 'Desarrollo activado' : 'Versión 3.7.2';
     if (z._v >= 5) {
       const e = z.querySelector('[data-hz="dev"]');
       e.hidden = false;
