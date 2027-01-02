@@ -1,67 +1,50 @@
-/* Mando del móvil: en vertical, la partida se convierte en una consola portátil de 8 bits.
-   Solo afecta a la pantalla de la partida en vertical; se carga después de juego.css. */
+/* Mando del móvil: la partida se convierte en una consola portátil de 8 bits, la misma del juego nuevo.
+   Solo cambia la pantalla de la partida, en vertical y en el móvil tumbado; se carga después de juego.css.
+   Si cambias la condición de los @media, cambia también `consolaMovil` en juego.js. */
 :root {
   --disco: polygon(59.65% 0%, 59.65% 1.754%, 66.67% 1.754%, 66.67% 3.509%, 70.18% 3.509%, 70.18% 5.263%, 73.68% 5.263%, 73.68% 7.018%, 77.19% 7.018%, 77.19% 8.772%, 78.95% 8.772%, 78.95% 10.53%, 82.46% 10.53%, 82.46% 12.28%, 84.21% 12.28%, 84.21% 14.04%, 85.96% 14.04%, 85.96% 15.79%, 87.72% 15.79%, 87.72% 17.54%, 89.47% 17.54%, 89.47% 21.05%, 91.23% 21.05%, 91.23% 22.81%, 92.98% 22.81%, 92.98% 26.32%, 94.74% 26.32%, 94.74% 29.82%, 96.49% 29.82%, 96.49% 33.33%, 98.25% 33.33%, 98.25% 40.35%, 100% 40.35%, 100% 59.65%, 98.25% 59.65%, 98.25% 66.67%, 96.49% 66.67%, 96.49% 70.18%, 94.74% 70.18%, 94.74% 73.68%, 92.98% 73.68%, 92.98% 77.19%, 91.23% 77.19%, 91.23% 78.95%, 89.47% 78.95%, 89.47% 82.46%, 87.72% 82.46%, 87.72% 84.21%, 85.96% 84.21%, 85.96% 85.96%, 84.21% 85.96%, 84.21% 87.72%, 82.46% 87.72%, 82.46% 89.47%, 78.95% 89.47%, 78.95% 91.23%, 77.19% 91.23%, 77.19% 92.98%, 73.68% 92.98%, 73.68% 94.74%, 70.18% 94.74%, 70.18% 96.49%, 66.67% 96.49%, 66.67% 98.25%, 59.65% 98.25%, 59.65% 100%, 40.35% 100%, 40.35% 98.25%, 33.33% 98.25%, 33.33% 96.49%, 29.82% 96.49%, 29.82% 94.74%, 26.32% 94.74%, 26.32% 92.98%, 22.81% 92.98%, 22.81% 91.23%, 21.05% 91.23%, 21.05% 89.47%, 17.54% 89.47%, 17.54% 87.72%, 15.79% 87.72%, 15.79% 85.96%, 14.04% 85.96%, 14.04% 84.21%, 12.28% 84.21%, 12.28% 82.46%, 10.53% 82.46%, 10.53% 78.95%, 8.772% 78.95%, 8.772% 77.19%, 7.018% 77.19%, 7.018% 73.68%, 5.263% 73.68%, 5.263% 70.18%, 3.509% 70.18%, 3.509% 66.67%, 1.754% 66.67%, 1.754% 59.65%, 0% 59.65%, 0% 40.35%, 1.754% 40.35%, 1.754% 33.33%, 3.509% 33.33%, 3.509% 29.82%, 5.263% 29.82%, 5.263% 26.32%, 7.018% 26.32%, 7.018% 22.81%, 8.772% 22.81%, 8.772% 21.05%, 10.53% 21.05%, 10.53% 17.54%, 12.28% 17.54%, 12.28% 15.79%, 14.04% 15.79%, 14.04% 14.04%, 15.79% 14.04%, 15.79% 12.28%, 17.54% 12.28%, 17.54% 10.53%, 21.05% 10.53%, 21.05% 8.772%, 22.81% 8.772%, 22.81% 7.018%, 26.32% 7.018%, 26.32% 5.263%, 29.82% 5.263%, 29.82% 3.509%, 33.33% 3.509%, 33.33% 1.754%, 40.35% 1.754%, 40.35% 0%);
   --disco-chico: polygon(63.64% 0%, 63.64% 4.545%, 77.27% 4.545%, 77.27% 9.091%, 81.82% 9.091%, 81.82% 13.64%, 86.36% 13.64%, 86.36% 18.18%, 90.91% 18.18%, 90.91% 22.73%, 95.45% 22.73%, 95.45% 36.36%, 100% 36.36%, 100% 63.64%, 95.45% 63.64%, 95.45% 77.27%, 90.91% 77.27%, 90.91% 81.82%, 86.36% 81.82%, 86.36% 86.36%, 81.82% 86.36%, 81.82% 90.91%, 77.27% 90.91%, 77.27% 95.45%, 63.64% 95.45%, 63.64% 100%, 36.36% 100%, 36.36% 95.45%, 22.73% 95.45%, 22.73% 90.91%, 18.18% 90.91%, 18.18% 86.36%, 13.64% 86.36%, 13.64% 81.82%, 9.091% 81.82%, 9.091% 77.27%, 4.545% 77.27%, 4.545% 63.64%, 0% 63.64%, 0% 36.36%, 4.545% 36.36%, 4.545% 22.73%, 9.091% 22.73%, 9.091% 18.18%, 13.64% 18.18%, 13.64% 13.64%, 18.18% 13.64%, 18.18% 9.091%, 22.73% 9.091%, 22.73% 4.545%, 36.36% 4.545%, 36.36% 0%);
+  --marco: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
 }
 #mando i { display: block; }
+#abrir-icono { display: contents; }
+#abrir-rueda { display: none; }
+.tam-mando { display: none; }
 
-@media (max-aspect-ratio: 1/1) {
-  /* Carcasa */
+/* ───────── Rueda, teclas y ajustes: iguales de pie y tumbado ───────── */
+@media (max-aspect-ratio: 1/1), (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
+  body { --cab: 50px; --cab-alto: 62px; --d: 188px; --aire: 12px 0 24px; }
+  body[data-mando='grande'] { --cab: 56px; --cab-alto: 72px; --d: 228px; --aire: 14px 0 26px; }
+  body[data-mando='pequeno'] { --cab: 46px; --cab-alto: 58px; --d: 164px; --aire: 8px 0 18px; }
   body[data-pantalla='partida'] { background: #7d8c42; }
-  #p-partida:not([hidden]) {
-    --d: min(14.25rem, 33vh); /* tamaño de la rueda */
-    display: grid;
-    grid-template: 4.9rem auto minmax(0, 1fr) auto auto / auto auto auto 1fr;
-    column-gap: 0.75rem;
-    padding: 0 0.75rem;
-  }
-  /* La cabecera se reparte: el botón de volver queda fuera y los marcadores, dentro de la pantalla */
-  #p-partida .cab { display: contents; }
-  #p-partida .cab::after { display: none; }
-  #p-partida .cab > .cuadro { grid-area: 1 / 1 / 2 / -1; align-self: center; }
-  #p-partida .cuenta { grid-area: 2 / 1; align-self: center; margin-left: 1.25rem; }
-  #turno { grid-area: 2 / 2; align-self: center; }
-  #p-partida .quedan { grid-area: 2 / 3; margin: 0.6rem 0 0.2rem; }
-  .cuenta[hidden] ~ .quedan { margin-left: 0 !important; }
+  #p-partida:not([hidden]) { display: grid; padding: 0 12px; }
 
-  /* Marco de la pantalla y su letrero */
-  #p-partida::before {
-    content: '';
-    grid-area: 2 / 1 / 5 / -1;
-    background: #23280f;
-    clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
-  }
-  #p-partida::after {
-    content: 'Retro Z-MD';
-    grid-area: 4 / 1 / 5 / -1;
-    padding: 0.35rem 0 0.7rem 2.2rem;
-    background: linear-gradient(#ff6a5e, #ff6a5e) 1rem 0.75rem / 0.5rem 0.5rem no-repeat;
-    font-size: 0.9375rem;
-    font-weight: 700;
-    color: #cfd4b0;
-  }
-  #p-partida .tablero { grid-area: 3 / 1 / 4 / -1; margin: 0.25rem 0.5rem; }
-  #p-partida .cab > *, #p-partida .tablero, #p-partida::after { position: relative; }
-  #p-partida .fin { bottom: calc(var(--d) + 6.4rem); z-index: 3; }
+  /* Barra de arriba: los turnos en una tira negra y el engranaje al lado */
+  #p-partida .cab { position: relative; z-index: 1; flex-wrap: nowrap; justify-content: center; align-self: center; height: var(--cab); margin-right: calc(var(--cab) + 8px); padding: 0 14px; gap: 12px; }
+  #p-partida .cab::before { content: ''; position: absolute; inset: 0; background: #14180a; clip-path: var(--marco); }
+  #p-partida .cab::after { display: none; }
+  #p-partida .cab > * { position: relative; }
+  #p-partida .cab > .cuadro { display: none; }
+  #p-partida .cuenta { gap: 2px; }
+  #p-partida .cuenta i { width: 6px; height: 18px; }
+  #p-partida #turno, #p-partida .quedan { font-size: 17px; }
+  #p-partida .quedan { gap: 6px; }
+  #p-partida .quedan canvas { width: 36px; height: 36px; margin: -4px 0 0; }
+  /* con la tira de turnos puesta, los zombis que quedan van sobre la pantalla */
+  #p-partida .cuenta:not([hidden]) ~ .quedan { position: absolute; top: calc(100% + 12px); right: calc(-4px - var(--cab)); padding: 2px 10px 2px 4px; background: #14180acc; }
+  body[data-pantalla='partida'] .fijos { top: calc((var(--cab-alto) - var(--cab)) / 2); right: 12px; }
+  body[data-pantalla='partida'] .vista { display: none; }
+  body[data-pantalla='partida'] #abrir { width: var(--cab); height: var(--cab); background: #14180a; clip-path: var(--marco); }
+  body[data-pantalla='partida'] #abrir:active { translate: 0 2px; }
+  body[data-pantalla='partida'] #abrir-icono { display: none; }
+  body[data-pantalla='partida'] #abrir-rueda { display: block; width: 37px; height: 37px; }
+
+  /* Pantalla */
+  #p-partida .tablero { margin: 0; padding: 8px; overflow: hidden; background: #14180a; clip-path: var(--marco); }
+  #p-partida .fin { z-index: 3; }
 
   /* Rueda */
-  #mando {
-    grid-area: 5 / 1 / 6 / -1;
-    position: relative;
-    padding: 1.6rem 0 2.1rem;
-    touch-action: none;
-  }
-  /* Rejilla del altavoz */
-  #mando::after {
-    content: '';
-    position: absolute;
-    right: 0.4rem;
-    bottom: 1.4rem;
-    width: 36px;
-    height: 36px;
-    background: conic-gradient(from 90deg at 6px 6px, #0000 90deg, #0000 270deg, #55632a 0) 0 0 / 12px 12px;
-  }
+  #mando { position: relative; display: flex; justify-content: center; margin: 0 -12px; padding: var(--aire); touch-action: none; }
   .rueda { position: relative; width: var(--d); height: var(--d); }
   .rueda > i { position: absolute; inset: 0; clip-path: var(--disco); }
   #mando .r-hueco { inset: -5.3%; background: linear-gradient(#68763a 45%, #8d9c50 55%); }
@@ -97,30 +80,81 @@
   #mando .esperar.pulsada { translate: 0 9%; background: #e6ff8a; }
   .esperar canvas { width: 72.8%; height: 72.8%; margin: auto; }
 
-  /* Tecla del sonido. Es el mismo interruptor que el de Ajustes */
-  #mando .volumen {
-    --marco: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
-    left: 2px;
-    bottom: 1rem;
-    width: 64px;
-    height: 58px;
-    background: none;
-    color: #f3f6df;
-  }
-  .volumen::before { content: ''; position: absolute; inset: 8px 0 0; background: #0c0f05; clip-path: var(--marco); }
-  .volumen b { position: absolute; inset: 0 0 8px; background: #12150a; clip-path: var(--marco); }
-  .volumen b::before { content: ''; position: absolute; inset: 4px; background: #3a4319; clip-path: var(--marco); }
-  .volumen.pulsada b { translate: 0 6px; }
-  #mando .volumen i { position: absolute; left: 12px; top: 13px; width: 8px; height: 8px; background: #c8f53c; }
-  .volumen svg { position: absolute; left: 20px; top: 11px; width: 33px; height: 27px; }
+
+  /* Teclas de las esquinas: pequeñas arriba y grandes abajo. <b> es la tapa, que baja al pulsar */
+  #mando .tecla { --hondo: 6px; width: 48px; height: 46px; top: 12px; background: none; color: #f3f6df; }
+  #mando .tecla.grande { --hondo: 8px; top: auto; bottom: 14px; width: 64px; height: 58px; min-height: 0; }
+  #mando .salir, #mando .volumen { left: 14px; }
+  #mando .otra, #mando .consola { right: 14px; }
+  .tecla::before { content: ''; position: absolute; inset: var(--hondo) 0 0; background: #0c0f05; clip-path: var(--marco); }
+  .tecla b { position: absolute; inset: 0 0 var(--hondo); background: #12150a; clip-path: var(--marco); }
+  .tecla b::before { content: ''; position: absolute; inset: 4px; background: #3a4319; clip-path: var(--marco); }
+  .tecla.pulsada b { translate: 0 calc(var(--hondo) - 2px); }
+  .tecla svg { position: absolute; inset: 0; margin: auto; width: 24px; height: 22px; }
+  #mando .tecla i { position: absolute; left: 12px; top: 13px; width: 8px; height: 8px; background: #c8f53c; }
+  #mando .tecla[aria-checked='false'] i { background: #5e2b22; }
+  #mando .otra.seguro { color: #fff; }
+  .otra.seguro b::before { background: #b23b30; }
+  .volumen svg { inset: 11px auto auto 20px; margin: 0; width: 33px; height: 27px; }
+  .consola svg { inset: 15px auto auto 25px; margin: 0; width: 27px; height: 21px; }
   .volumen .sin, .volumen[aria-checked='false'] .con { display: none; }
   .volumen[aria-checked='false'] .sin { display: block; }
   .volumen[aria-checked='false'] b { color: #8f9a63; }
   .volumen[aria-checked='false'] b::before { background: #262c10; }
-  #mando .volumen[aria-checked='false'] i { background: #5e2b22; }
+
+  /* Ajustes: en plena partida se abren dentro de la pantalla, con el mando a la vista */
+  body[data-pantalla='partida']:has(dialog[open]) .cab { visibility: visible; }
+  body[data-pantalla='partida'] dialog { background: none; overflow: hidden; }
+  body[data-pantalla='partida'] dialog .panel { position: absolute; inset: var(--cab-alto) 12px var(--mando-alto, 224px); width: auto; margin: 0; padding: 8px 14px; overflow: auto; scrollbar-width: none; background: #12150af2; clip-path: var(--marco); animation: ajustes 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  body[data-pantalla='partida'] dialog .panel > div { min-height: 100%; padding: 8px 0; align-content: safe center; background: none; clip-path: none; gap: 8px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  @keyframes ajustes { from { opacity: 0; translate: 0 -14px; } }
+  body[data-pantalla='partida'] .menu { display: contents; }
+  body[data-pantalla='partida'] .menu i, body[data-pantalla='partida'] #cerrar { display: none; }
+  body[data-pantalla='partida'] .menu button { order: 2; grid-column: span 3; min-height: 52px; padding: 0 6px; font-size: 16px; text-align: center; background: #3a4319; color: #f3f6df; }
+  body[data-pantalla='partida'] .menu [data-ficha] { order: 0; grid-column: span 2; min-height: 46px; background: #2a3114; color: #cfd6a8; }
+  body[data-pantalla='partida'] .menu [aria-pressed='true'] { background: #c8f53c; color: #14180a; }
+  body[data-pantalla='partida'] #reiniciar { color: #ff9a7d; }
+  body[data-pantalla='partida'] .ficha { order: 1; grid-column: 1 / -1; padding: 4px 0; }
+  .tam-mando { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 0 8px; }
+  .ficha .tam-mando h2 { grid-column: 1 / -1; font-size: 17px; }
+  .tam-mando button { display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 66px; padding: 6px 2px; background: #2a3114; color: #cfd6a8; clip-path: var(--marco); font-size: 15px; }
+  .tam-mando svg { width: 17px; height: 27px; }
+  .tam-mando .h { fill: #12150a; }
+  .tam-mando [aria-pressed='true'] { background: #c8f53c; color: #14180a; }
+  .tam-mando [aria-pressed='true'] .h { fill: #c8f53c; }
+  #f-opciones .fila { min-height: 50px; border-bottom: 2px solid #333b18; font-size: 17px; font-weight: 600; line-height: 1.25; }
+  #f-opciones .fila:last-child { border: 0; }
+  #f-opciones .inter { width: 64px; height: 36px; padding: 6px; background: #3a4319; clip-path: var(--marco); }
+  #f-opciones .inter i { width: 24px; height: 24px; background: #a9b181; clip-path: none; }
+  #f-opciones .inter[aria-checked='true'] { background: #6f8f1c; }
+  #f-opciones .inter[aria-checked='true'] i { background: #c8f53c; }
 }
-/* Móviles muy estrechos: los marcadores se juntan un poco para caber */
+
+/* ───────── De pie: la pantalla arriba y el mando debajo ───────── */
+@media (max-aspect-ratio: 1/1) {
+  #p-partida:not([hidden]) { grid-template: var(--cab-alto) minmax(0, 1fr) auto / minmax(0, 1fr); }
+  #p-partida .fin { bottom: calc(var(--mando-alto, 224px) + 12px); }
+}
+/* Móviles muy estrechos: la rueda deja sitio a las teclas */
 @media (max-aspect-ratio: 1/1) and (max-width: 345px) {
-  #p-partida:not([hidden]) { column-gap: 0.35rem; }
-  #p-partida .cuenta { margin-left: 0.85rem; }
+  #p-partida .cuenta i { width: 4px; }
+  #p-partida .cab { padding: 0 8px; gap: 8px; }
+  body[data-mando] { --d: 164px; }
 }
+
+/* ───────── Tumbado: la pantalla a la izquierda y el mando a la derecha ───────── */
+@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) {
+  body[data-mando] { --cab: 46px; --cab-alto: 58px; --d: min(184px, 100vh - 96px); --aire: 8px 0 22px; }
+  #p-partida:not([hidden]) { grid-template: var(--cab-alto) minmax(0, 1fr) / minmax(0, 1fr) 288px; column-gap: 12px; }
+  #p-partida .cab { grid-area: 1 / 2; padding: 0 10px; gap: 10px; }
+  #p-partida .cuenta i { width: 4px; }
+  #p-partida .tablero { grid-area: 1 / 1 / 3 / 2; margin: 8px 0; }
+  #p-partida #mando { grid-area: 2 / 2; align-self: end; margin: 0; }
+  #mando .salir, #mando .volumen { left: 0; }
+  #mando .otra, #mando .consola { right: 0; }
+  #p-partida .cuenta:not([hidden]) ~ .quedan { top: 8px; right: auto; left: auto; position: absolute; translate: calc(-50% - 144px - 36px) 0; }
+  #p-partida .fin { left: 12px; bottom: 16px; width: calc(100% - 324px); transform: none; }
+  body[data-pantalla='partida'] dialog .panel { inset: 8px 312px 8px 12px; }
+  .tam-mando { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { body[data-pantalla='partida'] dialog .panel { animation: none; } }

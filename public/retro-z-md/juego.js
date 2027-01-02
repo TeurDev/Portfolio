@@ -7,7 +7,7 @@ const calma = matchMedia('(prefers-reduced-motion: reduce)');
 /* ───────── Lo que se recuerda entre visitas ───────── */
 const MODOS = { aguantar: 'Aguantar 20 turnos', todos: 'Acabar con todos' };
 const TAMS = [['Pequeño', 12, 8], ['Mediano', 24, 12], ['Grande', 40, 16], ['Enorme', 78, 20], ['Personalizar']];
-const op = { modo: 'aguantar', cmd: false, nivel: 4, tam: 1, an: 30, al: 14, sonido: true, vol: 5, temblor: true, gestos: true };
+const op = { modo: 'aguantar', cmd: false, nivel: 4, tam: 1, an: 30, al: 14, sonido: true, vol: 5, temblor: true, gestos: true, mando: 'mediano' };
 try { Object.assign(op, JSON.parse(localStorage.getItem('retro-z-md') || '{}')); } catch {}
 const guarda = () => { try { localStorage.setItem('retro-z-md', JSON.stringify(op)); } catch {} };
 
@@ -15,6 +15,8 @@ const guarda = () => { try { localStorage.setItem('retro-z-md', JSON.stringify(o
 let g = null, ev = null, t0 = 0, paso = 0, cola = null, chispas = [], tiembla = 0, finEn = 0, mira = 1, miraZ = {}, vista = {}, antes = 0;
 let golpe = null, valla = null, mareo = 0; // el porrazo contra el muro: tú, la valla que vibra y hasta cuándo ves estrellas
 const quieto = () => calma.matches;
+// Consola portátil: en vertical y en el móvil tumbado. Es la misma condición que en mando.css
+const consolaMovil = matchMedia('(max-aspect-ratio: 1/1), (orientation: landscape) and (max-height: 480px) and (pointer: coarse)');
 const T_YO = 130, T_Z = 300; // milisegundos: cuándo termina tu paso y cuándo el de los zombis
 
 /* ───────── Pantallas ───────── */
@@ -42,6 +44,9 @@ function pon() {
   $('frase').textContent = op.nivel === 10 ? 'Los zombis se mueven todos los turnos.' : `Cada zombi se mueve ${op.nivel} de cada 10 turnos.`;
   const yo = Z.actual(); todos('#elenco .op').forEach(b => b.setAttribute('aria-pressed', b.dataset.pj === yo));
   // ajustes
+  if (!['grande', 'mediano', 'pequeno'].includes(op.mando)) op.mando = 'mediano';
+  document.body.dataset.mando = op.mando; todos('button[data-mando]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mando === op.mando));
+  $('tecla-cmd').setAttribute('aria-checked', op.cmd);
   todos('[data-op]').forEach(b => b.setAttribute('aria-checked', !!op[b.dataset.op])); $('vol').value = op.vol;
   $('completa').setAttribute('aria-checked', !!document.fullscreenElement);
   $('reiniciar').hidden = $('salir').hidden = !g; $('cerrar').textContent = g ? 'Continuar' : 'Cerrar';
@@ -60,6 +65,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.ir) ir(d.ir);
   else if (d.modo) { op.modo = d.modo; ir('preparar'); }
+  else if (d.mando) cambia('mando', d.mando);
   else if (d.tam) cambia('tam', +d.tam);
   else if (d.nivel) cambia('nivel', +d.nivel);
   else if (d.pj) { Z.elige(d.pj); pon(); }
@@ -77,18 +83,31 @@ $('v-cmd').onclick = () => cambia('cmd', true);
 $('jugar').onclick = $('otra').onclick = empieza;
 
 /* Ajustes. Los botones de arriba a la derecha se mudan dentro para que sigan funcionando con la ventana abierta */
-const dlg = $('ajustes'), fijos = document.querySelector('.fijos'), engranaje = $('abrir').innerHTML;
+const dlg = $('ajustes'), fijos = document.querySelector('.fijos'), engranaje = $('abrir-icono').innerHTML;
 const EQUIS = '<svg viewBox="0 0 13 13" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 1h3v1h1v1h1v1h1V3h1V2h1V1h3v3h-1v1h-1v1H9v1h1v1h1v1h1v3H9v-1H8v-1H7V9H6v1H5v1H4v1H1V9h1V8h1V7h1V6H3V5H2V4H1z"/></svg>';
 function ficha(f) { todos('.ficha').forEach(e => { e.hidden = e.id !== 'f-' + f; }); todos('[data-ficha]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ficha === f)); }
-function abre() { ficha('ayuda'); pon(); dlg.append(fijos); $('abrir').innerHTML = EQUIS; $('abrir').setAttribute('aria-label', 'Cerrar los ajustes'); dlg.showModal(); $('cerrar').focus({ focusVisible: false }); }
-dlg.addEventListener('close', () => { document.body.append(fijos); $('abrir').innerHTML = engranaje; $('abrir').setAttribute('aria-label', 'Ajustes y ayuda'); document.activeElement?.blur(); });
+function abre() { ficha(g && consolaMovil.matches ? 'opciones' : 'ayuda'); pon(); dlg.append(fijos); $('abrir-icono').innerHTML = EQUIS; $('abrir').setAttribute('aria-label', 'Cerrar los ajustes'); dlg.showModal(); $('cerrar').focus({ focusVisible: false }); }
+dlg.addEventListener('close', () => { document.body.append(fijos); $('abrir-icono').innerHTML = engranaje; $('abrir').setAttribute('aria-label', 'Ajustes y ayuda'); document.activeElement?.blur(); });
 $('abrir').onclick = () => dlg.open ? dlg.close() : abre();
 $('cerrar').onclick = () => dlg.close();
+// en la consola, tocar fuera de la pantalla también los cierra
+dlg.addEventListener('click', e => { if (e.target === dlg && g && consolaMovil.matches) dlg.close(); });
 $('reiniciar').onclick = () => { dlg.close(); empieza(); };
 $('salir').onclick = () => { dlg.close(); ir('inicio'); };
 if (!document.fullscreenEnabled) $('fila-completa').hidden = true;
 $('completa').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
 document.addEventListener('fullscreenchange', pon);
+
+/* Teclas de las esquinas del mando */
+$('tecla-cmd').onclick = () => cambia('cmd', !op.cmd);
+// a media partida, empezar de nuevo pide un segundo toque
+let seguro = 0;
+function calmaOtra() { clearTimeout(seguro); seguro = 0; $('tecla-otra').classList.remove('seguro'); $('tecla-otra').setAttribute('aria-label', 'Empezar de nuevo'); }
+$('tecla-otra').onclick = () => {
+  if (!g) return;
+  if (seguro || g.fin || !g.turno) { calmaOtra(); return empieza(); }
+  $('tecla-otra').classList.add('seguro'); $('tecla-otra').setAttribute('aria-label', 'Toca otra vez para empezar de nuevo'); seguro = setTimeout(calmaOtra, 2500);
+};
 
 /* ───────── Partida ───────── */
 function empieza() {
@@ -163,10 +182,12 @@ function ensenaFin() {
 /* ───────── Dibujo del tablero ───────── */
 const cv = $('tablero'), cx = cv.getContext('2d');
 function encaja() {
-  if (!g) return; const r = $('hueco').getBoundingClientRect(), w = (g.An + 2) * T, h = (g.Al + 2) * T;
+  if (!g) return; const caja = $('hueco'), marco = 2 * (parseFloat(getComputedStyle(caja).paddingLeft) || 0), r = { width: caja.clientWidth - marco, height: caja.clientHeight - marco }, w = (g.An + 2) * T, h = (g.Al + 2) * T;
   // si el tablero no cabe a un tamaño que se vea bien, la cámara sigue al personaje
-  const minimo = g.An <= 15 ? 1.15 : 1.75, e = Math.min(5, Math.max(Math.min(r.width / w, r.height / h), minimo));
-  const vw = Math.min(w, Math.floor(r.width / e)), vh = Math.min(h, Math.floor(r.height / e)), k = Math.max(1, Math.ceil(e * (devicePixelRatio || 1)));
+  const minimo = g.An <= 15 ? (consolaMovil.matches ? 1 : 1.15) : 1.75, e = Math.min(5, Math.max(Math.min(r.width / w, r.height / h), minimo));
+  // en la consola portátil el dibujo llena la pantalla entera: lo que sobra es campo a oscuras
+  const llena = consolaMovil.matches, cabe = (lado, hueco) => llena ? Math.floor(hueco / e) : Math.min(lado, Math.floor(hueco / e));
+  const vw = cabe(w, r.width), vh = cabe(h, r.height), k = Math.max(1, Math.ceil(e * (devicePixelRatio || 1)));
   Object.assign(vista, { w, h, vw, vh, k }); cv.width = vw * k; cv.height = vh * k; cv.style.width = vw * e + 'px'; cv.style.height = vh * e + 'px';
 }
 new ResizeObserver(encaja).observe($('hueco'));
@@ -188,7 +209,7 @@ function pinta(ahora) {
     else { y = { i: mezcla(ev.de.i, ev.a.i, frena(t)), j: mezcla(ev.de.j, ev.a.j, frena(t)) }; andando = t < 1 && (ev.de.i !== ev.a.i || ev.de.j !== ev.a.j); if (andando) salto = Math.sin(t * Math.PI) * 3; if (ev.tp) alfa = 1 - t * 0.7; }
   }
   const px = (y.j + 1.5) * T, py = (y.i + 1.5) * T, { w, h, vw, vh, k } = vista, sg = vista.x === undefined || q ? 1 : 1 - Math.exp(-dt / 70);
-  vista.x = entre(mezcla(vista.x ?? 0, px - vw / 2, sg), 0, w - vw); vista.y = entre(mezcla(vista.y ?? 0, py - vh / 2, sg), 0, h - vh);
+  vista.x = vw > w ? (w - vw) / 2 : entre(mezcla(vista.x ?? 0, px - vw / 2, sg), 0, w - vw); vista.y = vh > h ? (h - vh) / 2 : entre(mezcla(vista.y ?? 0, py - vh / 2, sg), 0, h - vh);
   let ox = -Math.round(vista.x * k) / k, oy = -Math.round(vista.y * k) / k;
   if (tiembla > 0) { tiembla -= dt; ox += Math.sin(ahora / 14) * tiembla / 110; oy += Math.cos(ahora / 11) * tiembla / 110; }
   cx.setTransform(k, 0, 0, k, 0, 0); cx.imageSmoothingEnabled = false; cx.fillStyle = op.cmd ? '#14180a' : '#29310f'; cx.fillRect(0, 0, vw, vh); cx.translate(ox, oy);
@@ -198,6 +219,7 @@ function pinta(ahora) {
   const muerto = g.fin && g.fin !== 'ganas' && !ev; if (muerto) mareo = 0;
   const pum = golpe && porrazo(ahora, q);
   if (op.cmd) consola(zs, minas, portales, y, muerto); else {
+    if (vw > w || vh > h) fuera(vw, vh, ox, oy);
     const suelo = Z.suelo(g.An, g.Al, true); cx.drawImage(suelo, 0, 0); if (valla) vibraValla(suelo, ahora, w, h);
     const sprite = (s, i, j, sube = 0, dir = 1) => { const X = (j + 1) * T - 1, Y = (i + 1) * T - 1 - sube; if (dir < 0) { cx.save(); cx.translate(X + 18, Y); cx.scale(-1, 1); cx.drawImage(s, 0, 0); cx.restore(); } else cx.drawImage(s, X, Y); };
     const sombra = (i, j) => Z.sombra(cx, (j + 1.5) * T, (i + 2) * T - 1);
@@ -228,6 +250,11 @@ function pinta(ahora) {
   }
   // marcas rojas en el borde: por ahí hay zombis que no caben en la vista
   if (vw < w || vh < h) { cx.setTransform(k, 0, 0, k, 0, 0); for (const z of zs) { const X = (z.j + 1.5) * T + ox, Y = (z.i + 1.5) * T + oy; if (X > -4 && Y > -4 && X < vw + 4 && Y < vh + 4) continue; const a = entre(X, 4, vw - 4), b = entre(Y, 4, vh - 4); cx.fillStyle = '#12150a'; cx.fillRect(a - 3, b - 3, 6, 6); cx.fillStyle = '#ff6a5e'; cx.fillRect(a - 2, b - 2, 4, 4); } }
+}
+// El campo de alrededor: la misma hierba del tablero, pero de noche
+function fuera(vw, vh, ox, oy) {
+  const c = Math.ceil(vw / T) + 2, f = Math.ceil(vh / T) + 2, x = Math.floor(-ox / T) * T, y = Math.floor(-oy / T) * T;
+  cx.drawImage(Z.suelo(c, f, false), x, y); cx.fillStyle = '#0a0f1490'; cx.fillRect(x - T, y - T, (c + 4) * T, (f + 4) * T);
 }
 function consola(zs, minas, portales, y, muerto) {
   chispas = []; cx.fillStyle = '#56612a'; for (let i = 0; i < g.Al; i++) for (let j = 0; j < g.An; j++) cx.fillRect((j + 1) * T + 7, (i + 1) * T + 7, 2, 2);
